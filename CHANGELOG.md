@@ -30,12 +30,12 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ### Fixed
 - Checking one `belongs_to_many` option on a create form no longer ticks every option or stores id 1; checkbox groups start as lists on create and edit, and a boolean submitted for a relation is ignored.
 - Date, datetime and time fields show stored date/timestamp values in their edit controls and normalise create defaults, preserving the value's timezone and non-zero seconds.
-- A `unique:table,column` rule on an edit form, inline edit, API update or CSV update ignores the record being edited by its key name; an explicit ignore is left untouched.
+- A `unique:table,column` rule on an edit form, inline edit, API update or CSV update ignores the record being edited by its key name only when the rule targets the BREAD model's own table; trailing where parameters are kept and an explicit ignore is left untouched.
 - A validation rule that requires a parameter but has none no longer crashes saves: a bare `unique` is completed for the BREAD model's table and column, other bare parameter rules are dropped from normal, row and element rules, and `tardis:doctor` warns about them.
 - Leaving blank a NOT NULL column with a database default now uses the default on create, reports the missing column instead of hitting SQL on update, and inline edit shows that report as an error toast.
 - Validation error messages use each field's resolved label for plain, translatable, element and row sub-fields on create, edit, inline edit, API and CSV.
 - A field's `required: true` key now adds the required rule and label star even with an empty validation list, unless an explicit `nullable` wins; toggle/checkbox booleans and password edit keep their exemptions.
-- Tags on a column cast to array/json/collection are stored as a trimmed, unique list without blanks, while the edit form shows both list and string values as comma-separated text.
+- Tags on a column cast to array/json/collection (including encrypted and array-object/collection casts) are stored as a trimmed, unique list without blanks, while the edit form shows both list and string values as comma-separated text.
 - The colour field no longer binds an empty value to the browser colour input, so the console warning is gone and an untouched control does not submit a colour.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
