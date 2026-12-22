@@ -29,9 +29,10 @@ class BreadSaver
      */
     public function create(string $slug, string $modelClass, array $fieldDefinitions, array $form): Model
     {
-        [$data, $relations] = $this->prepare($modelClass, $fieldDefinitions, $form, 'create');
+        $schema = $this->schemaColumns($modelClass);
+        [$data, $relations] = $this->prepare($modelClass, $fieldDefinitions, $form, 'create', null, $schema);
         $data = $this->withOwner($slug, $data, creating: true);
-        $data = $this->dropNullDefaults($modelClass, $fieldDefinitions, $data);
+        $data = $this->dropNullDefaults($fieldDefinitions, $data, $schema);
 
         // The parent row is inserted before the relations are written, so a
         // relation that dies mid-loop would otherwise leave a committed record
@@ -61,7 +62,8 @@ class BreadSaver
      */
     public function update(string $slug, Model $record, array $fieldDefinitions, array $form): array
     {
-        [$data, $relations] = $this->prepare($record::class, $fieldDefinitions, $form, 'update', $record);
+        $schema = $this->schemaColumns($record::class);
+        [$data, $relations] = $this->prepare($record::class, $fieldDefinitions, $form, 'update', $record, $schema);
         $data = $this->withOwner($slug, $data, creating: false);
 
         DB::transaction(function () use ($record, $data, $relations) {
@@ -125,13 +127,43 @@ class BreadSaver
     }
 
     /**
+     * @param  array<int, array<string, mixed>>  $fieldDefinitions
+     * @param  array<string, mixed>  $form
+     * @param  array<int, array<string, mixed>>|null  $schema
      * @return array{0: array<string, mixed>, 1: array<int, array{0: Formfield, 1: mixed}>}
      */
-    protected function prepare(string $modelClass, array $fieldDefinitions, array $form, string $context = 'create', ?Model $existing = null): array
+    protected function prepare(string $modelClass, array $fieldDefinitions, array $form, string $context = 'create', ?Model $existing = null, ?array $schema = null): array
     {
         $fields = $this->formfields->fields($fieldDefinitions);
         $model = $existing ?? new $modelClass;
         $casts = method_exists($model, 'getCasts') ? $model->getCasts() : [];
+        $schema ??= $this->schemaColumns($modelClass);
+        [$data, $relations] = $this->transformValues($fields, $form, $context, $existing, $casts);
+
+        // A field left blank must not be written as NULL when the table refuses
+        // nulls: the statement would die on SQLSTATE 23000 and the user would
+        // not be told which field was at fault.
+        $columns = array_column($schema, null, 'name');
+        $missing = array_values(array_filter(
+            $this->requiredColumns($fields, $context, $schema),
+            fn (string $column) => $this->isMissingValue($column, $data, $context, $columns),
+        ));
+
+        if ($missing !== []) {
+            throw new MissingColumnsException($missing);
+        }
+
+        return [$data, $relations];
+    }
+
+    /**
+     * @param  array<int, Formfield>  $fields
+     * @param  array<string, mixed>  $form
+     * @param  array<string, mixed>  $casts
+     * @return array{0: array<string, mixed>, 1: array<int, array{0: Formfield, 1: mixed}>}
+     */
+    protected function transformValues(array $fields, array $form, string $context, ?Model $existing, array $casts): array
+    {
         $data = [];
         $relations = [];
 
@@ -158,63 +190,31 @@ class BreadSaver
                 : $field->store($value);
         }
 
-        // A field left blank must not be written as NULL when the table refuses
-        // nulls: the statement would die on SQLSTATE 23000 and the user would
-        // not be told which field was at fault.
-        $missing = array_values(array_filter(
-            $this->requiredColumns($modelClass, $fields, $context),
-            fn (string $column) => ! array_key_exists($column, $data) || $data[$column] === null || $data[$column] === '',
-        ));
-
-        if ($missing !== []) {
-            throw new MissingColumnsException($missing);
-        }
-
         return [$data, $relations];
     }
 
     /**
      * Columns the table declares NOT NULL and the form covers.
      *
-     * On create, a NOT NULL column with a DB default is omitted when blank
-     * (dropNullDefaults) so the default applies; on update such a column must
-     * not receive null.
-     *
      * @param  array<int, Formfield>  $fields
+     * @param  array<int, array<string, mixed>>  $schema
      * @return array<int, string>
      */
-    protected function requiredColumns(string $modelClass, array $fields, string $context = 'create'): array
+    protected function requiredColumns(array $fields, string $context, array $schema): array
     {
-        $schema = $this->schemaColumns($modelClass);
-
-        if ($schema === []) {
-            return [];
-        }
-
         $inDefinition = array_map(fn (Formfield $field) => $field->name, $fields);
         $required = [];
 
         foreach ($schema as $column) {
             $name = (string) ($column['name'] ?? '');
 
-            if ($name === '' || ! in_array($name, $inDefinition, true)) {
+            if ($name === '' || ! in_array($name, $inDefinition, true) || ($column['nullable'] ?? true)) {
                 continue;
             }
 
-            if (($column['nullable'] ?? true)) {
-                continue;
-            }
-
-            $hasDefault = array_key_exists('default', $column) && $column['default'] !== null;
-
-            // On create a DB default can satisfy a NOT NULL column when the
-            // value is omitted; on update a null would violate the constraint.
-            if ($hasDefault && $context !== 'update') {
-                continue;
-            }
-
-            // If schema doesn't report defaults, be conservative only for no-default case.
-            if (! array_key_exists('default', $column) && $context !== 'update') {
+            // On create a NOT NULL column with a DB default is satisfied by
+            // omitting the value (dropNullDefaults); on update it is checked.
+            if ($context !== 'update' && $this->hasDefault($column)) {
                 continue;
             }
 
@@ -225,39 +225,82 @@ class BreadSaver
     }
 
     /**
-     * On create, omit a null value for a NOT NULL column that has a database
-     * default so the DB default applies.
+     * @param  array<string, mixed>  $data
+     * @param  array<string, array<string, mixed>>  $columns
+     */
+    protected function isMissingValue(string $column, array $data, string $context, array $columns): bool
+    {
+        $definition = $columns[$column] ?? [];
+        $hasDefault = $this->hasDefault($definition);
+
+        if (! array_key_exists($column, $data)) {
+            return ! ($hasDefault && $context === 'update');
+        }
+
+        $value = $data[$column];
+
+        if ($hasDefault && $context === 'update') {
+            return $value === null || ($value === '' && ! $this->isTextColumn($definition));
+        }
+
+        return $value === null || $value === '';
+    }
+
+    /**
+     * On create, omit a blank value for a NOT NULL column that has a database
+     * default so the DB default applies. A text column may keep ''.
      *
      * @param  array<int, array<string, mixed>>  $fieldDefinitions
      * @param  array<string, mixed>  $data
+     * @param  array<int, array<string, mixed>>  $schema
      * @return array<string, mixed>
      */
-    protected function dropNullDefaults(string $modelClass, array $fieldDefinitions, array $data): array
+    protected function dropNullDefaults(array $fieldDefinitions, array $data, array $schema): array
     {
-        $schema = $this->schemaColumns($modelClass);
+        $columns = array_column($schema, null, 'name');
 
-        if ($schema === []) {
-            return $data;
-        }
+        foreach (array_column($fieldDefinitions, 'name') as $name) {
+            $name = (string) $name;
+            $column = $columns[$name] ?? null;
 
-        $inDefinition = array_column($fieldDefinitions, 'name');
-
-        foreach ($schema as $column) {
-            $name = (string) ($column['name'] ?? '');
-
-            if ($name === '' || ! in_array($name, $inDefinition, true)) {
+            if ($column === null || ! array_key_exists($name, $data)) {
                 continue;
             }
 
-            $hasDefault = array_key_exists('default', $column) && $column['default'] !== null;
-            $notNull = ! ($column['nullable'] ?? true);
+            if (($column['nullable'] ?? true) || ! $this->hasDefault($column)) {
+                continue;
+            }
 
-            if ($notNull && $hasDefault && array_key_exists($name, $data) && $data[$name] === null) {
+            $value = $data[$name];
+
+            if ($value === null || ($value === '' && ! $this->isTextColumn($column))) {
                 unset($data[$name]);
             }
         }
 
         return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $column
+     */
+    protected function hasDefault(array $column): bool
+    {
+        return array_key_exists('default', $column) && $column['default'] !== null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $column
+     */
+    protected function isTextColumn(array $column): bool
+    {
+        $type = strtolower((string) ($column['type_name'] ?? $column['type'] ?? ''));
+        $type = (string) preg_replace('/\(.*$/', '', $type);
+
+        return str_contains($type, 'char')
+            || str_contains($type, 'text')
+            || str_contains($type, 'clob')
+            || in_array($type, ['enum', 'set', 'citext', 'string'], true);
     }
 
     /**
