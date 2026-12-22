@@ -6,6 +6,7 @@ namespace Tardis\Bread;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Tardis\Casts\JsonText;
 use Tardis\Events\BreadRecordCreated;
 use Tardis\Events\BreadRecordUpdated;
 use Tardis\Formfields\Formfield;
@@ -37,7 +38,10 @@ class BreadSaver
         // with half its relations. Only the database writes are wrapped:
         // uploads were already moved to disk while the values were transformed.
         $created = DB::transaction(function () use ($modelClass, $data, $relations) {
-            $model = $modelClass::create($data);
+            $model = new $modelClass;
+            $this->prepareJsonCasts($model, $data);
+            $model->fill($data);
+            $model->save();
 
             foreach ($relations as [$field, $value]) {
                 $field->stored($value, $model);
@@ -64,6 +68,7 @@ class BreadSaver
         $data = $this->withOwner($slug, $data, creating: false);
 
         DB::transaction(function () use ($record, $data, $relations) {
+            $this->prepareJsonCasts($record, $data);
             $record->update($data);
 
             foreach ($relations as [$field, $value]) {
@@ -131,6 +136,7 @@ class BreadSaver
         $fields = $this->formfields->fields($fieldDefinitions);
         $data = [];
         $relations = [];
+        $model = new $modelClass;
 
         foreach ($fields as $field) {
             $value = $form[$field->name] ?? $field->default;
@@ -148,9 +154,17 @@ class BreadSaver
             // The write lifecycle: create runs store(), update runs update()
             // with the value being replaced, so a type can react to a change
             // (re-hash a rotated password, re-encode a replaced file path).
-            $data[$field->name] = $context === 'update' && $existing !== null
+            $value = $context === 'update' && $existing !== null
                 ? $field->update($value, $existing->getAttribute($field->name))
                 : $field->store($value);
+
+            // A text column with no JSON cast would otherwise hand an array to
+            // the query binding; encode it here with readable UTF-8.
+            if (is_array($value) && ! $model->hasCast($field->name)) {
+                $value = json_encode($value, JsonText::FLAGS) ?: null;
+            }
+
+            $data[$field->name] = $value;
         }
 
         // A field left blank must not be written as NULL when the table refuses
@@ -166,6 +180,22 @@ class BreadSaver
         }
 
         return [$data, $relations];
+    }
+
+    /**
+     * Give the model's plain array/json columns Tardis's UTF-8 encoder so the
+     * stored JSON keeps Turkish characters searchable; other casts are left to
+     * Eloquent.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function prepareJsonCasts(Model $model, array $data): void
+    {
+        foreach ($data as $column => $value) {
+            if (is_array($value) && $model->hasCast($column, ['array', 'json', 'json:unicode'])) {
+                $model->mergeCasts([$column => JsonText::class]);
+            }
+        }
     }
 
     /**
