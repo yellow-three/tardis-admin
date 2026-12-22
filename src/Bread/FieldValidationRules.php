@@ -829,7 +829,11 @@ class FieldValidationRules
                 return null;
             }
 
-            $parts = [$own['table'], (string) ($field['name'] ?? ''), 'NULL', 'NULL'];
+            $qualified = (is_string($own['connection']) && $own['connection'] !== '')
+                ? $own['connection'].'.'.$own['table']
+                : $own['table'];
+
+            $parts = [$qualified, (string) ($field['name'] ?? ''), 'NULL', 'NULL'];
         } elseif ($record === null || ! static::tableMatches($table, $own)) {
             return $rule;
         } elseif (! isset($parts[1]) || $parts[1] === '') {
