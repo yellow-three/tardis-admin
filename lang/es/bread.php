@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => '¿Eliminar este registro?',
     'item_restored' => 'Registro restaurado.',
     'item_deleted_permanently' => 'Registro eliminado permanentemente.',
+    'delete_in_use' => 'Este registro lo usan otros registros y no se puede eliminar.',
     'slow_query' => 'Consulta lenta (:ms ms): :sql',
     'high_query_count' => 'Número elevado de consultas (:count) en este listado: posible falta de carga anticipada.',
     'trashed' => [

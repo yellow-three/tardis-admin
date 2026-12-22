@@ -41,6 +41,10 @@
         </x-slot:action>
     </x-tardis::page-header>
 
+    @if (session('error'))
+        <div class="alert alert-error mb-4 text-sm" role="alert"><span>{{ session('error') }}</span></div>
+    @endif
+
     <div class="card bg-base-100 mb-6 border border-base-300">
         <div class="card-body">
             <div class="flex flex-wrap items-end gap-4">

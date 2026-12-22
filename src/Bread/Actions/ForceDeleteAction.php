@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tardis\Bread\Actions;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Tardis\Bread\Action;
+use Tardis\Bread\ForeignKeyViolation;
+use Tardis\Bread\RecordInUseException;
 use Tardis\Events\BreadRecordDeleted;
 
 class ForceDeleteAction extends Action
@@ -38,7 +41,15 @@ class ForceDeleteAction extends Action
 
     public function handle(Model $record, string $slug): mixed
     {
-        $deleted = $record->forceDelete();
+        try {
+            $deleted = $record->forceDelete();
+        } catch (QueryException $e) {
+            if (ForeignKeyViolation::is($e)) {
+                throw RecordInUseException::make();
+            }
+
+            throw $e;
+        }
 
         BreadRecordDeleted::dispatch($slug, $record, true);
 

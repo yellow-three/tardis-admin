@@ -30,6 +30,7 @@ use Tardis\Bread\Export\Xlsx;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Import\CsvImporter;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
+use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\RelatedRecords;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
@@ -381,8 +382,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return;
         }
 
-        if ($this->perform($action, $record)) {
-            session()->flash('message', $action->getSuccessMessage());
+        try {
+            if ($this->perform($action, $record)) {
+                session()->flash('message', $action->getSuccessMessage());
+            }
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
         }
     }
 
@@ -689,15 +694,21 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
 
         // All or nothing: a record that vanished or a refused permission
         // half-way must not leave the first rows changed and the rest not.
-        $done = DB::transaction(function () use ($action, $keys) {
-            $done = 0;
+        try {
+            $done = DB::transaction(function () use ($action, $keys) {
+                $done = 0;
 
-            foreach ($keys as $id) {
-                $done += (int) $this->perform($action, $this->findRecord($id));
-            }
+                foreach ($keys as $id) {
+                    $done += (int) $this->perform($action, $this->findRecord($id));
+                }
 
-            return $done;
-        });
+                return $done;
+            });
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
 
         $this->clearSelection();
 
