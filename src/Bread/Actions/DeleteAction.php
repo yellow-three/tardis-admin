@@ -45,8 +45,8 @@ class DeleteAction extends Action
     {
         try {
             $deleted = $record->delete();
-        } catch (QueryException $e) {
-            if (ForeignKeyViolation::is($e)) {
+        } catch (\Throwable $e) {
+            if ($e instanceof QueryException && ForeignKeyViolation::is($e)) {
                 throw RecordInUseException::make();
             }
 

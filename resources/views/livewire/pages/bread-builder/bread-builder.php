@@ -311,13 +311,7 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             ],
         ]);
 
-        // An order column that would renumber keys or foreign keys must not be
-        // enabled; saving the form leaves ordering off until a real position
-        // column is chosen.
-        if ($bread->orderColumn !== null && $bread->orderColumn !== '' && ! $bread->canReorder()) {
-            $bread->orderColumn = null;
-        }
-
+        $bread->disableUnusableReorder();
         $repo->save($bread);
 
         session()->flash('message', __('tardis::builder.saved'));

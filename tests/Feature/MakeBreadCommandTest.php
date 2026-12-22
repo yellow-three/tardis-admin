@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Tardis\Bread\BreadQuery;
 use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Models\Permission;
-
 
 class MakeBreadPositionedItem extends Model
 {
@@ -104,6 +104,6 @@ test('make-bread uses a real position column and writes no order column when the
     $definition = app(JsonBreadSource::class)->find('plain-articles');
 
     expect($definition->orderColumn)->toBeNull()
-        ->and((new \Tardis\Bread\BreadQuery($definition))->build()->getQuery()->orders)
+        ->and((new BreadQuery($definition))->build()->getQuery()->orders)
         ->toBe([['column' => 'make_bread_articles.id', 'direction' => 'asc']]);
 });

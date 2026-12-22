@@ -27,6 +27,9 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- The order page no longer renumbers the primary key, timestamps or foreign keys: an unusable order column disables the Order page and its button, `tardis:make:bread`, the builder and the Voyager import no longer enable ordering on `id`, and `tardis:doctor` warns about a definition whose order column cannot be ordered by.
+- Deleting a record that other records still reference through a restricting foreign key shows a translated message (JSON API: 409) instead of a raw SQL error; a bulk delete still removes nothing when one record is refused.
+- Translated values are stored as UTF-8 instead of `\u00fc` escapes, so searching a list for Turkish text finds the record; values saved with the old escapes still read and edit correctly.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
 - The Roles page edit button had a broken `wire:click` expression, so the edit dialog never opened and role permissions could not be changed from the panel (broken since 1.0.0); a new test checks every view's Livewire/Alpine expressions for unbalanced brackets.
