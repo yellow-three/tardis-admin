@@ -239,3 +239,65 @@ test('saving tags on array object and collection casts stores a json list', func
     expect(json_decode((string) $fresh->getRawOriginal('tags_object'), true))->toBe(['a', 'b'])
         ->and(json_decode((string) $fresh->getRawOriginal('tags_collection'), true))->toBe(['x', 'y']);
 });
+
+class ForeignConnectionNote extends Model
+{
+    protected $connection = 'foreign';
+
+    protected $table = 'foreign_notes';
+
+    protected $guarded = [];
+
+    public $timestamps = false;
+}
+
+test('a bare unique rule prefixes the model connection', function () {
+    $field = [
+        'name' => 'title',
+        'type' => 'text',
+        'label' => 'Title',
+        'validation' => ['required', 'unique'],
+        'model_class' => ForeignConnectionNote::class,
+    ];
+
+    $add = FieldValidationRules::for([$field], ['title' => 'x'], null, 'add');
+    $unique = collect($add['form.title'])->first(fn ($rule) => is_string($rule) && str_starts_with($rule, 'unique:'));
+    expect($unique)->toStartWith('unique:foreign.foreign_notes,title');
+
+    $record = new ForeignConnectionNote(['id' => 12]);
+    $record->id = 12;
+    $edit = FieldValidationRules::for([$field], ['title' => 'x'], null, 'edit', $record);
+    $unique = collect($edit['form.title'])->first(fn ($rule) => is_string($rule) && str_starts_with($rule, 'unique:'));
+    expect($unique)->toStartWith('unique:foreign.foreign_notes,title,12,id');
+});
+
+test('the create page initialises a colour field to null and saves untouched as null', function () {
+    $path = sys_get_temp_dir().'/tardis-review-color-null-'.uniqid();
+    app()->instance(JsonBreadSource::class, new JsonBreadSource($path));
+
+    (new JsonBreadSource($path))->save([
+        'slug' => 'notes',
+        'model' => ReviewFormNote::class,
+        'name' => 'Note',
+        'name_plural' => 'Notes',
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title'],
+            ['name' => 'count', 'type' => 'color', 'label' => 'Colour'],
+        ],
+    ]);
+
+    try {
+        $component = Livewire::test('tardis::pages.bread.create', ['slug' => 'notes']);
+        expect(array_key_exists('count', $component->instance()->form))->toBeTrue()
+            ->and($component->instance()->form['count'])->toBeNull();
+
+        $component->set('form.title', 'Untouched')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $note = ReviewFormNote::where('title', 'Untouched')->firstOrFail();
+        expect((int) $note->count)->toBe(7);
+    } finally {
+        File::deleteDirectory($path);
+    }
+});
