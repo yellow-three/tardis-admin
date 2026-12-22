@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tardis\Formfields\Types;
 
 use DateTimeInterface;
-use Illuminate\Support\Carbon;
+use Tardis\Formfields\Concerns\ParsesDates;
 use Tardis\Formfields\Formfield;
 
 class DateField extends Formfield
 {
+    use ParsesDates;
+
     public static function supportsTranslation(): bool
     {
         return false;
@@ -32,18 +34,6 @@ class DateField extends Formfield
 
     public function edit(mixed $value): mixed
     {
-        if ($value instanceof DateTimeInterface) {
-            return $value->format('Y-m-d');
-        }
-
-        if (! is_string($value) || trim($value) === '') {
-            return $value;
-        }
-
-        try {
-            return Carbon::parse($value)->format('Y-m-d');
-        } catch (\Throwable) {
-            return $value;
-        }
+        return $this->formatTemporal($value, static fn (DateTimeInterface $date): string => $date->format('Y-m-d'));
     }
 }

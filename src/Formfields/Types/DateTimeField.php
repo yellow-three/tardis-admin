@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tardis\Formfields\Types;
 
 use DateTimeInterface;
-use Illuminate\Support\Carbon;
+use Tardis\Formfields\Concerns\ParsesDates;
 use Tardis\Formfields\Formfield;
 
 class DateTimeField extends Formfield
 {
+    use ParsesDates;
+
     protected array $configurable = ['with_time' => 'withTime'];
 
     public bool $withTime = true;
@@ -43,49 +45,18 @@ class DateTimeField extends Formfield
 
     public function edit(mixed $value): mixed
     {
-        if (! $this->withTime) {
-            return $this->formatDate($value);
-        }
-
-        if ($value instanceof DateTimeInterface) {
-            return $this->formatDateTime($value);
-        }
-
-        if (! is_string($value) || trim($value) === '') {
-            return $value;
-        }
-
-        try {
-            $parsed = Carbon::parse($value);
-        } catch (\Throwable) {
-            return $value;
-        }
-
-        return $this->formatDateTime($parsed);
+        return $this->formatTemporal($value, fn (DateTimeInterface $date): string => $this->formatValue($date));
     }
 
-    protected function formatDate(mixed $value): mixed
+    protected function formatValue(DateTimeInterface $value): string
     {
-        if ($value instanceof DateTimeInterface) {
+        if (! $this->withTime) {
             return $value->format('Y-m-d');
         }
 
-        if (! is_string($value) || trim($value) === '') {
-            return $value;
-        }
-
-        try {
-            return Carbon::parse($value)->format('Y-m-d');
-        } catch (\Throwable) {
-            return $value;
-        }
-    }
-
-    protected function formatDateTime(DateTimeInterface $value): string
-    {
-        $format = ((int) $value->format('s') === 0) ? 'Y-m-d\TH:i' : 'Y-m-d\TH:i:s';
-
-        return $value->format($format);
+        return ((int) $value->format('s') === 0)
+            ? $value->format('Y-m-d\TH:i')
+            : $value->format('Y-m-d\TH:i:s');
     }
 
     protected function extraViewData(): array

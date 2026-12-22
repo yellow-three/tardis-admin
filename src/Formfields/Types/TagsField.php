@@ -50,9 +50,24 @@ class TagsField extends Formfield
 
     protected function storedAsArray(): bool
     {
-        $cast = $this->modelCast;
+        $cast = trim((string) $this->modelCast);
 
-        return is_string($cast) && in_array(strtolower($cast), ['array', 'json', 'collection'], true);
+        if ($cast === '') {
+            return false;
+        }
+
+        $parts = explode(':', $cast, 2);
+        $name = strtolower($parts[0]);
+
+        if ($name === 'encrypted') {
+            $inner = strtolower(trim(explode(':', $parts[1] ?? '')[0]));
+
+            return in_array($inner, ['array', 'json', 'collection'], true);
+        }
+
+        $name = strtolower(class_basename($parts[0]));
+
+        return in_array($name, ['array', 'json', 'collection', 'asarrayobject', 'ascollection'], true);
     }
 
     /**
