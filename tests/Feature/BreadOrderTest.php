@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tardis\Bread\BreadManager;
+use Tardis\Bread\BreadQuery;
 use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Formfields\FormfieldManager;
 use Tardis\Formfields\Types\DateTimeField;
@@ -24,6 +27,20 @@ class OrderedSlide extends Model
     {
         return $query->where('live', true);
     }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(OrderedSlideCategory::class, 'category_id');
+    }
+}
+
+class OrderedSlideCategory extends Model
+{
+    protected $table = 'ordered_slide_categories';
+
+    public $timestamps = false;
+
+    protected $guarded = [];
 }
 
 beforeEach(function () {
@@ -100,6 +117,58 @@ test('a BREAD without an order column has no order page', function () {
     orderedSlidesBread(['order_column' => null]);
 
     Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->assertNotFound();
+});
+
+test('a BREAD ordered by the primary key cannot be reordered and never rewrites ids', function () {
+    orderedSlidesBread(['order_column' => 'id']);
+    $idsBefore = OrderedSlide::orderBy('id')->pluck('id', 'title')->all();
+
+    Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->assertNotFound();
+    reloadAdminRoutes();
+    Livewire::test('tardis::pages.bread.index', ['slug' => 'slides'])
+        ->assertDontSee(route('tardis.bread.order', ['slug' => 'slides']), false);
+
+    // a forged call on a component that mounted before the definition turned unsafe
+    orderedSlidesBread(['order_column' => 'position']);
+    $component = Livewire::test('tardis::pages.bread.order', ['slug' => 'slides']);
+    orderedSlidesBread(['order_column' => 'id']);
+    $component->call('saveOrder', array_reverse(OrderedSlide::pluck('id')->all()))->assertNotFound();
+    $component->call('move', OrderedSlide::where('title', 'Alpha')->value('id'), -1)->assertNotFound();
+
+    expect(OrderedSlide::orderBy('id')->pluck('id', 'title')->all())->toBe($idsBefore);
+});
+
+test('an order column that is a timestamp, a foreign key or not a numeric column is refused', function () {
+    Schema::table('ordered_slides', function (Blueprint $table) {
+        $table->timestamp('created_at')->nullable();
+        $table->unsignedBigInteger('category_id')->nullable();
+    });
+
+    foreach (['created_at', 'deleted_at', 'title', 'missing_column'] as $column) {
+        orderedSlidesBread(['order_column' => $column]);
+        Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->assertNotFound();
+    }
+
+    // A belongs_to field named after its column, and one named after the
+    // relation while the column is the derived foreign key: both are refused.
+    foreach (['category_id', 'category'] as $fieldName) {
+        orderedSlidesBread([
+            'order_column' => 'category_id',
+            'fields' => [['name' => $fieldName, 'type' => 'belongs_to', 'relation' => 'category', 'model' => OrderedSlideCategory::class]],
+        ]);
+
+        expect(app(BreadManager::class)->find('slides')->canReorder())->toBeFalse();
+        Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->assertNotFound();
+    }
+});
+
+test('the list still sorts by id when id is the order column', function () {
+    orderedSlidesBread(['order_column' => 'id', 'order_direction' => 'desc']);
+    $definition = app(BreadManager::class)->find('slides');
+
+    $ids = (new BreadQuery($definition))->build()->pluck('id')->all();
+
+    expect($ids)->toBe(OrderedSlide::query()->live()->orderBy('id', 'desc')->pluck('id')->all());
 });
 
 test('the order route does not swallow a record called order, and is linked from the list', function () {

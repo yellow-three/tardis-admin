@@ -156,6 +156,7 @@ return [
         'tab_without_fields' => 'La pestaña de edición ":tab" no tiene campos asignados.',
         'soft_delete_disabled' => 'El modelo usa SoftDeletes pero la eliminación suave está desactivada para este BREAD.',
         'unsupported_translatable' => 'Estos campos están marcados como traducibles pero su tipo no puede contener valores por idioma: :fields. La clave se ignora y el campo se comporta como uno normal; quítala de la definición.',
+        'unusable_order_column' => 'La columna de orden ":column" no se puede usar para ordenar manualmente: debe ser un campo numérico que no sea la clave, una marca de tiempo ni una clave externa. El botón Orden se oculta hasta cambiarla.',
     ],
     'model_not_eloquent' => 'Esa clase no es un modelo Eloquent.',
     'model_not_found' => 'No se encontró la clase del modelo.',

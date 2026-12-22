@@ -11,6 +11,7 @@ use Tardis\Auth\Abilities;
 use Tardis\Bread\BreadManager;
 use Tardis\Formfields\FormfieldManager;
 use Tardis\Formfields\Types\SelectMultipleField;
+use Tardis\Import\Voyager\BreadMapper;
 use Tardis\Import\Voyager\FieldMapper;
 use Tardis\Import\Voyager\PermissionMapper;
 use Tardis\Menu\SiteMenuStore;
@@ -268,4 +269,18 @@ test('a relationship Voyager cannot express is reported, not guessed', function 
 
 test('an unknown part is refused', function () {
     $this->artisan('tardis:import:voyager', ['--only' => ['pages']])->assertFailed();
+});
+
+test('the Voyager import drops an order column that is the key or a belongs_to foreign key', function () {
+    $mapper = new BreadMapper;
+    $type = ['slug' => 'posts', 'model_name' => VoyagerImportPost::class, 'display_name_singular' => 'Post', 'display_name_plural' => 'Posts'];
+    $rows = [
+        ['field' => 'post_belongsto_category_relationship', 'type' => 'relationship', 'display_name' => 'Category', 'details' => ['model' => VoyagerImportCategory::class, 'type' => 'belongsTo', 'column' => 'category_id', 'label' => 'name'], 'order' => 1],
+    ];
+
+    foreach (['id', 'category_id'] as $column) {
+        $mapped = $mapper->map(['details' => ['order_column' => $column]] + $type, $rows);
+
+        expect($mapped)->not->toHaveKey('order_column');
+    }
 });

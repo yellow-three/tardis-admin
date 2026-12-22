@@ -22,6 +22,9 @@ class BreadDefinition
      */
     public const OWNER_UNAVAILABLE = '__tardis_owner_unavailable__';
 
+    /** Memoised answer for canReorder(); null until checked. */
+    private ?bool $reorderable = null;
+
     public function __construct(
         public string $slug,
         public string $model,
@@ -58,6 +61,16 @@ class BreadDefinition
     public function permissionKey(): string
     {
         return $this->policy !== null && $this->policy !== '' ? $this->policy : $this->slug;
+    }
+
+    /**
+     * Whether the configured order column may be used by the manual reorder
+     * page. Sorting by the column is always allowed; only writes that would
+     * renumber rows are guarded. The answer is memoised on this definition.
+     */
+    public function canReorder(): bool
+    {
+        return $this->reorderable ??= ReorderColumn::usable($this);
     }
 
     /**

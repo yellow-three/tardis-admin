@@ -156,6 +156,7 @@ return [
         'tab_without_fields' => 'L\'onglet d\'édition « :tab » n\'a aucun champ assigné.',
         'soft_delete_disabled' => 'Le modèle utilise SoftDeletes mais la suppression logique est désactivée pour ce BREAD.',
         'unsupported_translatable' => 'Ces champs sont marqués traduisibles mais leur type ne peut pas contenir de valeurs par langue : :fields. La clé est ignorée et le champ se comporte comme un champ simple ; retirez-la de la définition.',
+        'unusable_order_column' => 'La colonne d\'ordre « :column » ne peut pas servir au tri manuel : elle doit être un champ numérique qui n\'est ni la clé, ni un horodatage, ni une clé étrangère. Le bouton Ordre est masqué jusqu\'à modification.',
     ],
     'model_not_eloquent' => 'Cette classe n\'est pas un modèle Eloquent.',
     'model_not_found' => 'Classe de modèle introuvable.',

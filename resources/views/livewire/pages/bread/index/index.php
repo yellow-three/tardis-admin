@@ -108,6 +108,13 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         app(BreadAuthorization::class)->authorize('browse', $this->slug);
     }
 
+    /** Whether this BREAD's order column may be used by the manual order page. */
+    #[Computed]
+    public function canReorder(): bool
+    {
+        return $this->definition()->canReorder();
+    }
+
     public function updatingSearch(): void
     {
         $this->selectAllMatching = false;

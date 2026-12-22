@@ -392,6 +392,12 @@ final class DoctorReport
             if (($missing = DefinitionHealth::missingColumns($definition)) !== []) {
                 $warnings[] = "{$definition->slug}: no column for ".implode(', ', $missing);
             }
+
+            if (is_string($definition->orderColumn) && $definition->orderColumn !== '' && ! $definition->canReorder()) {
+                $warnings[] = "{$definition->slug}: ".__('tardis::builder.warnings.unusable_order_column', [
+                    'column' => $definition->orderColumn,
+                ]);
+            }
         }
 
         if ($problems !== []) {

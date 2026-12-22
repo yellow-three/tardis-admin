@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadManager;
 use Tardis\Bread\ModelReflector;
+use Tardis\Bread\ReorderColumn;
 use Tardis\Bread\Sources\JsonBreadSource;
 
 class MakeBreadCommand extends Command
@@ -43,6 +44,10 @@ class MakeBreadCommand extends Command
         $analysis = ModelReflector::analyze($model);
         $fields = $this->buildFields($model, $analysis['table'] ?? null);
 
+        $table = $analysis['table'] ?? null;
+        $columns = is_string($table) && $table !== '' && Schema::hasTable($table) ? Schema::getColumns($table) : [];
+        $orderColumn = ReorderColumn::defaultOrderColumn($columns, (string) ($analysis['key'] ?? 'id'));
+
         $definition = BreadDefinition::fromArray([
             'slug' => $slug,
             'model' => $model,
@@ -50,7 +55,7 @@ class MakeBreadCommand extends Command
             'name_plural' => Str::headline(Str::plural(class_basename($model))),
             'fields' => $fields,
             'soft_delete' => $analysis['softDelete'] ?? false,
-            'order_column' => 'id',
+            'order_column' => $orderColumn,
             'order_direction' => 'asc',
             'search_key' => 'id',
         ]);

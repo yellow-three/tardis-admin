@@ -797,3 +797,22 @@ test('builder keeps validation_messages on a field through save', function () {
         'max' => ['en' => 'Too long.', 'tr' => 'Çok uzun.'],
     ]);
 });
+
+test('the builder does not enable ordering on the key or a timestamp', function () {
+    $source = new JsonBreadSource($this->breadPath);
+    app()->instance(JsonBreadSource::class, $source);
+
+    foreach (['id', 'created_at'] as $index => $column) {
+        $slug = 'bread-builder-order-'.$index;
+
+        Livewire::test('tardis::pages.bread-builder')
+            ->set('model', BreadBuilderTestModel::class)
+            ->call('detectFields')
+            ->set('slug', $slug)
+            ->set('orderColumn', $column)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        expect(app(BreadManager::class)->find($slug)->orderColumn)->toBeNull();
+    }
+});

@@ -125,3 +125,16 @@ test('the builder review step warns about a translatable flag the type ignores',
 
     expect(implode("\n", array_column($warnings, 'message')))->toContain('body');
 });
+
+test('tardis:doctor warns when the order column cannot be used for ordering', function () {
+    app(BreadManager::class)->save(healthDefinition([
+        'order_column' => 'id',
+        'fields' => [['name' => 'title', 'type' => 'text']],
+    ]));
+
+    $check = collect(DoctorReport::run()->checks)->firstWhere('name', 'BREAD definitions');
+
+    expect($check->isFailure())->toBeFalse()
+        ->and($check->toArray()['status'])->toBe('warn')
+        ->and($check->toArray()['message'])->toContain('articles: Order column "id"');
+});

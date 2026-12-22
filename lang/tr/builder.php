@@ -156,6 +156,7 @@ return [
         'tab_without_fields' => '":tab" düzenleme sekmesine alan atanmamış.',
         'soft_delete_disabled' => 'Model SoftDeletes kullanıyor ama bu BREAD için yumuşak silme kapalı.',
         'unsupported_translatable' => 'Şu alanlar çevrilebilir işaretli ama türleri dil başına değer tutamaz: :fields. Anahtar yok sayılır ve alan düz davranır; tanımdan kaldırın.',
+        'unusable_order_column' => 'Sıralama sütunu ":column" elle sıralama için kullanılamaz: anahtar, zaman damgası ya da yabancı anahtar olmayan sayısal bir alan olmalı. Değiştirilene dek Sırala düğmesi gizlenir.',
     ],
     'model_not_eloquent' => 'Bu sınıf bir Eloquent modeli değil.',
     'model_not_found' => 'Model sınıfı bulunamadı.',
