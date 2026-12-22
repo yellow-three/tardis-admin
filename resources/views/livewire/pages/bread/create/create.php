@@ -137,7 +137,7 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
 
             $value = $field->add($field->default);
 
-            if ($field->default !== null || $value !== null) {
+            if ($field->default !== null || $value !== null || $field->initializesCreateValue()) {
                 $this->form[$field->name] = $value;
             }
         }

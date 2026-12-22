@@ -237,6 +237,15 @@ abstract class Formfield
     }
 
     /**
+     * Whether the create form must keep a key for this field even when its
+     * value is null (a bound control such as a colour picker needs it).
+     */
+    public function initializesCreateValue(): bool
+    {
+        return false;
+    }
+
+    /**
      * Transform a submitted value on create. Delegates to transform() so every
      * existing type keeps its write behaviour; a type may override.
      */

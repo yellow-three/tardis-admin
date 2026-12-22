@@ -18,6 +18,11 @@ class ColorField extends Formfield
         return 'color';
     }
 
+    public function initializesCreateValue(): bool
+    {
+        return true;
+    }
+
     public function render(): string
     {
         return 'tardis::formfields.color';
