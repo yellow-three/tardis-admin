@@ -31,6 +31,7 @@ class BreadSaver
     {
         [$data, $relations] = $this->prepare($modelClass, $fieldDefinitions, $form, 'create');
         $data = $this->withOwner($slug, $data, creating: true);
+        $data = $this->dropNullDefaults($modelClass, $fieldDefinitions, $data);
 
         // The parent row is inserted before the relations are written, so a
         // relation that dies mid-loop would otherwise leave a committed record
@@ -129,6 +130,8 @@ class BreadSaver
     protected function prepare(string $modelClass, array $fieldDefinitions, array $form, string $context = 'create', ?Model $existing = null): array
     {
         $fields = $this->formfields->fields($fieldDefinitions);
+        $model = $existing ?? new $modelClass;
+        $casts = method_exists($model, 'getCasts') ? $model->getCasts() : [];
         $data = [];
         $relations = [];
 
@@ -145,6 +148,8 @@ class BreadSaver
                 continue;
             }
 
+            $field->modelCast = $casts[$field->name] ?? null;
+
             // The write lifecycle: create runs store(), update runs update()
             // with the value being replaced, so a type can react to a change
             // (re-hash a rotated password, re-encode a replaced file path).
@@ -157,8 +162,8 @@ class BreadSaver
         // nulls: the statement would die on SQLSTATE 23000 and the user would
         // not be told which field was at fault.
         $missing = array_values(array_filter(
-            $this->requiredColumns($modelClass, $fields),
-            fn (string $column) => ! array_key_exists($column, $data) || blank($data[$column]),
+            $this->requiredColumns($modelClass, $fields, $context),
+            fn (string $column) => ! array_key_exists($column, $data) || $data[$column] === null || $data[$column] === '',
         ));
 
         if ($missing !== []) {
@@ -169,18 +174,20 @@ class BreadSaver
     }
 
     /**
-     * Columns the table declares NOT NULL without a default and the form covers.
+     * Columns the table declares NOT NULL and the form covers.
+     *
+     * On create, a NOT NULL column with a DB default is omitted when blank
+     * (dropNullDefaults) so the default applies; on update such a column must
+     * not receive null.
      *
      * @param  array<int, Formfield>  $fields
      * @return array<int, string>
      */
-    protected function requiredColumns(string $modelClass, array $fields): array
+    protected function requiredColumns(string $modelClass, array $fields, string $context = 'create'): array
     {
-        try {
-            $model = new $modelClass;
-            $schema = $model->getConnection()->getSchemaBuilder()->getColumns($model->getTable());
-        } catch (Throwable) {
-            // A missing or renamed table is reported by the write itself.
+        $schema = $this->schemaColumns($modelClass);
+
+        if ($schema === []) {
             return [];
         }
 
@@ -188,17 +195,82 @@ class BreadSaver
         $required = [];
 
         foreach ($schema as $column) {
-            // A NULL default is still a default, so test the value and not just
-            // the key's presence (the MySQL schema always reports the key).
-            if (($column['nullable'] ?? true) || ($column['default'] ?? null) !== null) {
+            $name = (string) ($column['name'] ?? '');
+
+            if ($name === '' || ! in_array($name, $inDefinition, true)) {
                 continue;
             }
 
-            if (in_array($column['name'], $inDefinition, true)) {
-                $required[] = $column['name'];
+            if (($column['nullable'] ?? true)) {
+                continue;
             }
+
+            $hasDefault = array_key_exists('default', $column) && $column['default'] !== null;
+
+            // On create a DB default can satisfy a NOT NULL column when the
+            // value is omitted; on update a null would violate the constraint.
+            if ($hasDefault && $context !== 'update') {
+                continue;
+            }
+
+            // If schema doesn't report defaults, be conservative only for no-default case.
+            if (! array_key_exists('default', $column) && $context !== 'update') {
+                continue;
+            }
+
+            $required[] = $name;
         }
 
         return $required;
+    }
+
+    /**
+     * On create, omit a null value for a NOT NULL column that has a database
+     * default so the DB default applies.
+     *
+     * @param  array<int, array<string, mixed>>  $fieldDefinitions
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function dropNullDefaults(string $modelClass, array $fieldDefinitions, array $data): array
+    {
+        $schema = $this->schemaColumns($modelClass);
+
+        if ($schema === []) {
+            return $data;
+        }
+
+        $inDefinition = array_column($fieldDefinitions, 'name');
+
+        foreach ($schema as $column) {
+            $name = (string) ($column['name'] ?? '');
+
+            if ($name === '' || ! in_array($name, $inDefinition, true)) {
+                continue;
+            }
+
+            $hasDefault = array_key_exists('default', $column) && $column['default'] !== null;
+            $notNull = ! ($column['nullable'] ?? true);
+
+            if ($notNull && $hasDefault && array_key_exists($name, $data) && $data[$name] === null) {
+                unset($data[$name]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function schemaColumns(string $modelClass): array
+    {
+        try {
+            $model = new $modelClass;
+
+            return $model->getConnection()->getSchemaBuilder()->getColumns($model->getTable());
+        } catch (Throwable) {
+            return [];
+        }
     }
 }

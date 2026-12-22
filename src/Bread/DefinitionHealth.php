@@ -89,6 +89,88 @@ final class DefinitionHealth
     }
 
     /**
+     * Fields whose validation contains a bare rule that needs a parameter
+     * (max, unique without table, etc.). These would crash validation at runtime.
+     *
+     * @param  array<string, mixed>|BreadDefinition  $definition
+     * @return list<string>
+     */
+    public static function invalidValidationRules(array|BreadDefinition $definition): array
+    {
+        $data = $definition instanceof BreadDefinition ? $definition->toArray() : $definition;
+        $bad = [];
+
+        foreach ((array) ($data['fields'] ?? []) as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $name = (string) ($field['name'] ?? '');
+            foreach (['validation', 'validation_add', 'validation_edit', 'element_validation'] as $key) {
+                foreach (self::ruleList($field[$key] ?? []) as $rule) {
+                    $ruleName = strtolower((string) strstr($rule, ':', true) ?: $rule);
+                    $hasParameter = str_contains($rule, ':') && trim((string) substr($rule, strpos($rule, ':') + 1)) !== '';
+                    if ($ruleName === 'unique') {
+                        if (! $hasParameter) {
+                            $bad[] = $name.': unique';
+                        }
+
+                        continue;
+                    }
+                    if (! $hasParameter && in_array($ruleName, FieldValidationRules::RULES_REQUIRING_PARAMETER, true)) {
+                        $bad[] = $name.': '.$ruleName;
+                    }
+                }
+            }
+
+            foreach (($field['fields'] ?? []) as $subfield) {
+                if (! is_array($subfield)) {
+                    continue;
+                }
+                $subName = (string) ($subfield['name'] ?? $name);
+                foreach (['validation', 'validation_add', 'validation_edit'] as $key) {
+                    foreach (self::ruleList($subfield[$key] ?? []) as $rule) {
+                        $ruleName = strtolower((string) strstr($rule, ':', true) ?: $rule);
+                        $hasParameter = str_contains($rule, ':') && trim((string) substr($rule, strpos($rule, ':') + 1)) !== '';
+                        if ($ruleName === 'unique') {
+                            $bad[] = $subName.': unique';
+
+                            continue;
+                        }
+                        if (! $hasParameter && in_array($ruleName, FieldValidationRules::RULES_REQUIRING_PARAMETER, true)) {
+                            $bad[] = $subName.': '.$ruleName;
+                        }
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($bad));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function ruleList(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = explode('|', $value);
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $rules = [];
+        foreach ($value as $rule) {
+            if (is_string($rule) && trim($rule) !== '') {
+                $rules[] = trim($rule);
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
      * The columns of a model's table, or null when there is no model or no
      * table to compare with.
      *

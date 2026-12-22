@@ -97,7 +97,7 @@ class BreadApiController
         $fields = (new ApiFields($definition))->writable('add');
         $form = $this->form($request, $fields, partial: false);
 
-        if ($invalid = $this->invalid($fields, $form, 'add')) {
+        if ($invalid = $this->invalid($fields, $form, 'add', null, $definition->model)) {
             return $invalid;
         }
 
@@ -121,7 +121,7 @@ class BreadApiController
         $form = $this->form($request, $fields, partial: $request->isMethod('PATCH'));
         $fields = array_values(array_filter($fields, fn (array $field) => array_key_exists((string) $field['name'], $form)));
 
-        if ($invalid = $this->invalid($fields, $form, 'edit')) {
+        if ($invalid = $this->invalid($fields, $form, 'edit', $record, $definition->model)) {
             return $invalid;
         }
 
@@ -206,12 +206,14 @@ class BreadApiController
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $form
      */
-    protected function invalid(array $fields, array $form, string $context): ?JsonResponse
+    protected function invalid(array $fields, array $form, string $context, mixed $record = null, ?string $modelClass = null): ?JsonResponse
     {
+        $fields = array_map(fn (array $field) => $field + ['model_class' => $modelClass], $fields);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for($fields, $form, null, $context),
+            FieldValidationRules::for($fields, $form, null, $context, $record),
             FieldValidationRules::messages($fields, null, $context),
+            FieldValidationRules::attributes($fields, null, $context),
         );
 
         if (! $validator->fails()) {

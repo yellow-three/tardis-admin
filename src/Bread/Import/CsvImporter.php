@@ -186,10 +186,12 @@ final class CsvImporter
                 $form[(string) $field['name']] = $value;
             }
 
+            $fields = array_map(fn (array $field) => $field + ['model_class' => $this->definition->model], $fields);
             $validator = Validator::make(
                 ['form' => $form],
-                FieldValidationRules::for($fields, $form, null, $context),
+                FieldValidationRules::for($fields, $form, null, $context, $record),
                 FieldValidationRules::messages($fields, null, $context),
+                FieldValidationRules::attributes($fields, null, $context),
             );
 
             if ($validator->fails()) {

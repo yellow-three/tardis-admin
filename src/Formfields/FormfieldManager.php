@@ -163,8 +163,25 @@ class FormfieldManager
 
             $field = $this->make($type, $name, $label);
 
-            if (isset($definition['rules'])) {
-                $field->rules($definition['rules']);
+            $rules = $definition['rules'] ?? $definition['validation'] ?? [];
+
+            if (is_string($rules)) {
+                $rules = array_map('trim', explode('|', $rules));
+            }
+
+            $rules = array_values(array_filter((array) $rules, fn ($rule) => is_string($rule) && trim($rule) !== ''));
+
+            if (! empty($definition['required']) && ! in_array('nullable', $rules, true)) {
+                $type = (string) ($definition['type'] ?? '');
+                $boolean = in_array($type, ['toggle', 'checkbox'], true) && empty($definition['options']);
+
+                if (! $boolean && ! in_array('required', $rules, true)) {
+                    array_unshift($rules, 'required');
+                }
+            }
+
+            if ($rules !== []) {
+                $field->rules($rules);
             }
 
             if (isset($definition['default']) && $definition['default'] !== '') {

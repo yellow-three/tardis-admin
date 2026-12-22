@@ -36,13 +36,27 @@ class FieldValidationRules
     protected const CONTAINER_RULES = ['array', 'nullable', 'sometimes', 'present', 'filled', 'required'];
 
     /**
+     * Rules that are meaningless (or crash validation) without a parameter.
+     *
+     * @var array<int, string>
+     */
+    public const RULES_REQUIRING_PARAMETER = [
+        'max', 'min', 'size', 'between', 'in', 'not_in', 'regex', 'not_regex', 'mimes', 'mimetypes',
+        'digits', 'digits_between', 'decimal', 'exists', 'unique', 'same', 'different', 'gt', 'gte',
+        'lt', 'lte', 'starts_with', 'ends_with', 'required_if', 'required_unless', 'required_with',
+        'required_without', 'required_with_all', 'required_without_all', 'prohibited_if', 'prohibited_unless',
+        'prohibited_with', 'prohibited_without', 'date_format', 'after', 'before', 'after_or_equal',
+        'before_or_equal', 'in_array', 'dimensions', 'extensions',
+    ];
+
+    /**
      * @param  array<int, array<string, mixed>>  $fields
      * @param  array<string, mixed>  $form  The current form values, used to decide whether file rules apply.
      * @param  string|null  $activeLocale  The locale being edited, for "active" validation mode.
      * @param  string  $context  "add" or "edit": picks validation_add / validation_edit over the shared list.
      * @return array<string, array<int, string|In>>
      */
-    public static function for(array $fields, array $form = [], ?string $activeLocale = null, string $context = 'add'): array
+    public static function for(array $fields, array $form = [], ?string $activeLocale = null, string $context = 'add', mixed $record = null): array
     {
         $rules = [];
 
@@ -58,7 +72,7 @@ class FieldValidationRules
             // when edited.
             $field = static::withContext($field, $context);
 
-            $rows = static::rowRules($field, $context);
+            $rows = static::rowRules($field, $context, $record);
 
             if ($rows !== []) {
                 static::addRowRules($rules, $field, $name, $rows, $form, $activeLocale);
@@ -68,7 +82,7 @@ class FieldValidationRules
             }
 
             if (static::hasElementRules($field)) {
-                static::addElementRules($rules, $field, $name, $form, $activeLocale);
+                static::addElementRules($rules, $field, $name, $form, $activeLocale, $record);
                 static::addChoiceRules($rules, $field, $name, $activeLocale);
 
                 continue;
@@ -78,7 +92,7 @@ class FieldValidationRules
                 $rules['form.'.$name] = static::container($field);
 
                 foreach (static::validatedLocales($field, $activeLocale) as $locale) {
-                    $rules['form.'.$name.'.'.$locale] = static::field($field, data_get($form, $name.'.'.$locale));
+                    $rules['form.'.$name.'.'.$locale] = static::field($field, data_get($form, $name.'.'.$locale), $record);
                 }
 
                 static::addChoiceRules($rules, $field, $name, $activeLocale);
@@ -86,7 +100,7 @@ class FieldValidationRules
                 continue;
             }
 
-            $rules['form.'.$name] = static::field($field, $form[$name] ?? null);
+            $rules['form.'.$name] = static::field($field, $form[$name] ?? null, $record);
             static::addChoiceRules($rules, $field, $name, $activeLocale);
         }
 
@@ -307,9 +321,9 @@ class FieldValidationRules
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $form
      */
-    protected static function addElementRules(array &$rules, array $field, string $name, array $form, ?string $activeLocale): void
+    protected static function addElementRules(array &$rules, array $field, string $name, array $form, ?string $activeLocale, mixed $record = null): void
     {
-        $elements = static::makeNullable(static::normalise($field['element_validation']));
+        $elements = static::makeNullable(static::normalise(static::safeRules($field['element_validation'] ?? [], $field, $record, completeUnique: false)));
 
         if (static::isTranslatable($field)) {
             $rules['form.'.$name] = static::container($field);
@@ -386,7 +400,7 @@ class FieldValidationRules
      * @param  array<string, mixed>  $field
      * @return array<string, array<int, string>>
      */
-    protected static function rowRules(array $field, string $context): array
+    protected static function rowRules(array $field, string $context, mixed $record = null): array
     {
         $type = $field['type'] ?? null;
 
@@ -407,7 +421,7 @@ class FieldValidationRules
             $names[] = $name;
 
             if (is_array($subfield)) {
-                $declared[$name] = static::normalise(static::withContext($subfield, $context)['validation'] ?? []);
+                $declared[$name] = static::normalise(static::safeRules(static::withContext($subfield, $context)['validation'] ?? [], $subfield, $record, completeUnique: false));
             }
         }
 
@@ -561,7 +575,7 @@ class FieldValidationRules
     protected static function container(array $field): array
     {
         $declared = array_values(array_intersect(
-            static::normalise($field['validation'] ?? []),
+            static::normalise(static::safeRules($field['validation'] ?? [], $field)),
             self::CONTAINER_RULES,
         ));
 
@@ -579,9 +593,9 @@ class FieldValidationRules
      * @param  array<string, mixed>  $field
      * @return array<int, string|In>
      */
-    public static function field(array $field, mixed $value = null): array
+    public static function field(array $field, mixed $value = null, mixed $record = null): array
     {
-        $declared = static::normalise($field['validation'] ?? []);
+        $declared = static::normalise(static::safeRules($field['validation'] ?? [], $field, $record));
         $required = in_array('required', $declared, true);
 
         // An optional field must not be measured against its remaining rules
@@ -658,5 +672,209 @@ class FieldValidationRules
         array_unshift($rules, 'nullable');
 
         return $rules;
+    }
+
+    /**
+     * Drop rules that would crash validation when written without parameters,
+     * and complete a bare unique rule for the BREAD model's table/column.
+     *
+     * @param  array<string, mixed>  $field
+     * @return array<int, string>
+     */
+    protected static function safeRules(mixed $validation, array $field, mixed $record = null, bool $completeUnique = true): array
+    {
+        $rules = is_string($validation) ? array_map('trim', explode('|', $validation)) : (is_array($validation) ? $validation : []);
+        $safe = [];
+
+        foreach ($rules as $rule) {
+            if (! is_string($rule)) {
+                continue;
+            }
+
+            $rule = trim($rule);
+
+            if ($rule === '' || $rule === 'sometimes') {
+                continue;
+            }
+
+            $name = strtolower((string) strstr($rule, ':', true) ?: $rule);
+            $hasParameter = str_contains($rule, ':') && trim((string) substr($rule, strpos($rule, ':') + 1)) !== '';
+
+            if ($name === 'unique') {
+                if (! $completeUnique) {
+                    if ($hasParameter) {
+                        $safe[] = $rule;
+                    }
+
+                    continue;
+                }
+
+                $completed = static::completeUniqueRule($rule, $field, $record, $hasParameter);
+
+                if ($completed !== null) {
+                    $safe[] = $completed;
+                }
+
+                continue;
+            }
+
+            if (! $hasParameter && in_array($name, self::RULES_REQUIRING_PARAMETER, true)) {
+                continue;
+            }
+
+            $safe[] = $rule;
+        }
+
+        // A field marked required in the definition but with an empty/unsafe
+        // validation list must still be required (except booleans/password edit).
+        if (! in_array('required', $safe, true) && static::requiresByDefinition($field, $record, $safe)) {
+            array_unshift($safe, 'required');
+        }
+
+        return $safe === [] ? ['nullable'] : $safe;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @param  array<int, string>  $safe
+     */
+    protected static function requiresByDefinition(array $field, mixed $record, array $safe): bool
+    {
+        if (empty($field['required'])) {
+            return false;
+        }
+
+        if (in_array('nullable', $safe, true)) {
+            return false;
+        }
+
+        $type = (string) ($field['type'] ?? '');
+
+        if (in_array($type, ['toggle', 'checkbox'], true) && ($field['options'] ?? []) === []) {
+            return false;
+        }
+
+        if ($type === 'password' && $record !== null) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    protected static function completeUniqueRule(string $rule, array $field, mixed $record, bool $hasParameter): ?string
+    {
+        $parameters = $hasParameter ? substr($rule, strpos($rule, ':') + 1) : '';
+        $parts = $hasParameter ? str_getcsv($parameters, ',', escape: '\\') : [];
+        $modelClass = $field['model_class'] ?? null;
+
+        $table = $parts[0] ?? null;
+        $column = $parts[1] ?? ($field['name'] ?? null);
+
+        if (! is_string($table) || $table === '') {
+            if (! is_string($modelClass) || ! class_exists($modelClass)) {
+                return null;
+            }
+
+            $model = new $modelClass;
+            $table = $model->getTable();
+            $connection = $model->getConnectionName();
+            if (is_string($connection) && $connection !== '') {
+                $table = $connection.'.'.$table;
+            }
+        }
+
+        $id = $parts[2] ?? null;
+        $idColumn = $parts[3] ?? null;
+        $hasExplicitIgnore = $hasParameter && array_key_exists(2, $parts) && $parts[2] !== '' && $parts[2] !== 'NULL';
+
+        if ($hasExplicitIgnore) {
+            return $rule;
+        }
+
+        if ($record !== null) {
+            if (is_object($record) && method_exists($record, 'getKey')) {
+                $id = $record->getKey();
+                $idColumn = method_exists($record, 'getKeyName') ? $record->getKeyName() : $idColumn;
+            } elseif (is_array($record)) {
+                $idColumn = array_key_first($record);
+                $id = $idColumn !== null ? ($record[$idColumn] ?? null) : null;
+            } elseif (is_scalar($record)) {
+                $id = $record;
+
+                if (($idColumn === null || $idColumn === '') && is_string($modelClass) && class_exists($modelClass)) {
+                    $idColumn = (new $modelClass)->getKeyName();
+                }
+            }
+        }
+
+        $parts = [
+            $table,
+            ($column !== null && $column !== '') ? $column : 'NULL',
+            $id !== null && $id !== '' ? (string) $id : 'NULL',
+            ($idColumn !== null && $idColumn !== '') ? $idColumn : 'NULL',
+        ];
+
+        return 'unique:'.implode(',', $parts);
+    }
+
+    /**
+     * Human-facing attribute names for form.* keys.
+     *
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return array<string, string>
+     */
+    public static function attributes(array $fields, ?string $locale = null, string $context = 'add'): array
+    {
+        $attributes = [];
+
+        foreach ($fields as $field) {
+            $name = $field['name'] ?? null;
+
+            if (! is_string($name) || $name === '') {
+                continue;
+            }
+
+            $label = static::fieldLabel($field, $locale);
+            $attributes['form.'.$name] = $label;
+            $attributes['form.'.$name.'.*'] = $label;
+
+            if (static::isTranslatable($field)) {
+                foreach (Translation::locales($field['locales'] ?? null) as $loc) {
+                    $attributes['form.'.$name.'.'.$loc] = $label;
+                }
+            }
+
+            foreach (($field['fields'] ?? []) as $subfield) {
+                if (! is_array($subfield)) {
+                    continue;
+                }
+                $subName = $subfield['name'] ?? null;
+                if (! is_string($subName) || $subName === '') {
+                    continue;
+                }
+                $subLabel = static::fieldLabel(static::withContext($subfield, $context), $locale);
+                $attributes['form.'.$name.'.*.'.$subName] = $subLabel;
+                $attributes['form.'.$name.'.*.*.'.$subName] = $subLabel;
+            }
+
+            if (static::hasElementRules(static::withContext($field, $context))) {
+                $attributes['form.'.$name.'.*'] = $label;
+            }
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    protected static function fieldLabel(array $field, ?string $locale): string
+    {
+        $label = $field['label'] ?? $field['name'] ?? 'field';
+
+        return Translation::label(is_string($label) || is_array($label) ? $label : (string) ($field['name'] ?? 'field'), $field['locales'] ?? null, $locale);
     }
 }

@@ -155,6 +155,7 @@ return [
         'search_key_not_searchable' => 'La clave de búsqueda ":key" no está marcada como con búsqueda en el diseño de exploración.',
         'tab_without_fields' => 'La pestaña de edición ":tab" no tiene campos asignados.',
         'soft_delete_disabled' => 'El modelo usa SoftDeletes pero la eliminación suave está desactivada para este BREAD.',
+        'invalid_validation' => 'Estos campos tienen reglas de validación que necesitan un parámetro y se ignorarán hasta completarlas: :fields.',
         'unsupported_translatable' => 'Estos campos están marcados como traducibles pero su tipo no puede contener valores por idioma: :fields. La clave se ignora y el campo se comporta como uno normal; quítala de la definición.',
     ],
     'model_not_eloquent' => 'Esa clase no es un modelo Eloquent.',
