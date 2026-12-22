@@ -28,6 +28,9 @@ abstract class Formfield
 
     public array $attributes = [];
 
+    /** The model cast for this field's column, set by BreadSaver when writing. */
+    public ?string $modelCast = null;
+
     public bool $disabled = false;
 
     public bool $readonly = false;
