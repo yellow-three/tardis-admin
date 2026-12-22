@@ -495,12 +495,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $field = collect($this->bread['fields'] ?? [])->firstWhere('name', $name);
         $form = [$name => is_scalar($value) || $value === null ? $value : null];
 
-        $fieldWithModel = $field + ['model_class' => $this->bread['model'] ?? null];
+        $fields = FieldValidationRules::withModelClass([$field], $this->bread['model'] ?? null);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for([$fieldWithModel], $form, null, 'edit', $record),
-            FieldValidationRules::messages([$fieldWithModel], null, 'edit'),
-            FieldValidationRules::attributes([$fieldWithModel], null, 'edit'),
+            FieldValidationRules::for($fields, $form, null, 'edit', $record),
+            FieldValidationRules::messages($fields, null, 'edit'),
+            FieldValidationRules::attributes($fields, null, 'edit'),
         );
 
         if ($validator->fails()) {

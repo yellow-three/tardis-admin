@@ -208,7 +208,7 @@ class BreadApiController
      */
     protected function invalid(array $fields, array $form, string $context, mixed $record = null, ?string $modelClass = null): ?JsonResponse
     {
-        $fields = array_map(fn (array $field) => $field + ['model_class' => $modelClass], $fields);
+        $fields = FieldValidationRules::withModelClass($fields, $modelClass);
         $validator = Validator::make(
             ['form' => $form],
             FieldValidationRules::for($fields, $form, null, $context, $record),

@@ -279,9 +279,7 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
 
     protected function validationFields(): array
     {
-        $model = $this->bread['model'] ?? null;
-
-        return array_map(fn (array $field) => $field + ['model_class' => $model], $this->fields);
+        return FieldValidationRules::withModelClass($this->fields, $this->bread['model'] ?? null);
     }
 
     public function save(): void

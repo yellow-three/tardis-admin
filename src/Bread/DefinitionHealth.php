@@ -104,43 +104,15 @@ final class DefinitionHealth
             if (! is_array($field)) {
                 continue;
             }
-            $name = (string) ($field['name'] ?? '');
-            foreach (['validation', 'validation_add', 'validation_edit', 'element_validation'] as $key) {
-                foreach (self::ruleList($field[$key] ?? []) as $rule) {
-                    $ruleName = strtolower((string) strstr($rule, ':', true) ?: $rule);
-                    $hasParameter = str_contains($rule, ':') && trim((string) substr($rule, strpos($rule, ':') + 1)) !== '';
-                    if ($ruleName === 'unique') {
-                        if (! $hasParameter) {
-                            $bad[] = $name.': unique';
-                        }
 
-                        continue;
-                    }
-                    if (! $hasParameter && in_array($ruleName, FieldValidationRules::RULES_REQUIRING_PARAMETER, true)) {
-                        $bad[] = $name.': '.$ruleName;
-                    }
-                }
-            }
+            self::collectInvalidRules($bad, $field, ['validation', 'validation_add', 'validation_edit', 'element_validation'], (string) ($field['name'] ?? ''));
 
             foreach (($field['fields'] ?? []) as $subfield) {
                 if (! is_array($subfield)) {
                     continue;
                 }
-                $subName = (string) ($subfield['name'] ?? $name);
-                foreach (['validation', 'validation_add', 'validation_edit'] as $key) {
-                    foreach (self::ruleList($subfield[$key] ?? []) as $rule) {
-                        $ruleName = strtolower((string) strstr($rule, ':', true) ?: $rule);
-                        $hasParameter = str_contains($rule, ':') && trim((string) substr($rule, strpos($rule, ':') + 1)) !== '';
-                        if ($ruleName === 'unique') {
-                            $bad[] = $subName.': unique';
 
-                            continue;
-                        }
-                        if (! $hasParameter && in_array($ruleName, FieldValidationRules::RULES_REQUIRING_PARAMETER, true)) {
-                            $bad[] = $subName.': '.$ruleName;
-                        }
-                    }
-                }
+                self::collectInvalidRules($bad, $subfield, ['validation', 'validation_add', 'validation_edit'], (string) ($subfield['name'] ?? ($field['name'] ?? '')));
             }
         }
 
@@ -148,26 +120,33 @@ final class DefinitionHealth
     }
 
     /**
-     * @return list<string>
+     * @param  list<string>  $bad
+     * @param  array<string, mixed>  $source
+     * @param  list<string>  $keys
      */
-    private static function ruleList(mixed $value): array
+    private static function collectInvalidRules(array &$bad, array $source, array $keys, string $name): void
     {
-        if (is_string($value)) {
-            $value = explode('|', $value);
-        }
+        foreach ($keys as $key) {
+            foreach (FieldValidationRules::splitRules($source[$key] ?? []) as $rule) {
+                $parsed = FieldValidationRules::parseRule($rule);
 
-        if (! is_array($value)) {
-            return [];
-        }
-
-        $rules = [];
-        foreach ($value as $rule) {
-            if (is_string($rule) && trim($rule) !== '') {
-                $rules[] = trim($rule);
+                if (self::isInvalidRule($parsed)) {
+                    $bad[] = $name.': '.$parsed['name'];
+                }
             }
         }
+    }
 
-        return $rules;
+    /**
+     * @param  array{name: string, has_parameter: bool, parameters: string|null}  $parsed
+     */
+    private static function isInvalidRule(array $parsed): bool
+    {
+        if ($parsed['name'] === 'unique') {
+            return ! $parsed['has_parameter'];
+        }
+
+        return ! $parsed['has_parameter'] && in_array($parsed['name'], FieldValidationRules::RULES_REQUIRING_PARAMETER, true);
     }
 
     /**
