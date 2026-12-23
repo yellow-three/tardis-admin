@@ -97,4 +97,5 @@ return [
     ],
     'enabled' => 'Etkin',
     'disabled' => 'Devre dışı',
+    'save_failed' => 'Ayarlar kaydedilemedi.',
 ];

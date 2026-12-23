@@ -97,4 +97,5 @@ return [
     ],
     'enabled' => 'Enabled',
     'disabled' => 'Disabled',
+    'save_failed' => 'Could not save the settings.',
 ];

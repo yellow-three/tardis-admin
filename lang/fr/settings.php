@@ -97,4 +97,5 @@ return [
     ],
     'enabled' => 'Activé',
     'disabled' => 'Désactivé',
+    'save_failed' => 'Les paramètres n'ont pas pu être enregistrés.',
 ];

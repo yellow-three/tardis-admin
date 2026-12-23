@@ -97,4 +97,5 @@ return [
     ],
     'enabled' => 'مفعّل',
     'disabled' => 'معطّل',
+    'save_failed' => 'تعذّر حفظ الإعدادات.',
 ];

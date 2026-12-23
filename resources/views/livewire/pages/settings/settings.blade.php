@@ -7,13 +7,20 @@
         this.notificationTimeout = setTimeout(() => { this.notification = null }, 3000);
     }
 }" x-init="
-    // Ctrl+S shortcut
+    // Ctrl+S shortcut; the save() result arrives through the events below.
     window.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 's') {
             e.preventDefault();
             $wire.save();
-            showNotification('success', @js(__('tardis::settings.saved')));
         }
+    });
+    $wire.$on('settings-saved', () => {
+        showNotification('success', @js(__('tardis::settings.saved')));
+    });
+    $wire.$on('settings-errors', (detail) => {
+        const errors = detail && detail.errors ? detail.errors : detail;
+        const first = errors && typeof errors === 'object' ? Object.values(errors)[0] : null;
+        showNotification('error', first || @js(__('tardis::settings.save_failed')));
     });
     // URL hash support
     const hash = window.location.hash.replace('#', '');

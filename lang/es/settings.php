@@ -97,4 +97,5 @@ return [
     ],
     'enabled' => 'Activado',
     'disabled' => 'Desactivado',
+    'save_failed' => 'No se pudo guardar la configuración.',
 ];
