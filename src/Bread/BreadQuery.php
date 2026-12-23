@@ -228,7 +228,7 @@ class BreadQuery
     }
 
     /** @return array<int|string, mixed> */
-    private function listLayout(): array
+    protected function listLayout(): array
     {
         $layout = $this->bread->layout['list'] ?? [];
 
