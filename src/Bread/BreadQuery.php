@@ -57,8 +57,8 @@ class BreadQuery
     {
         $names = [];
 
-        $layout = $this->bread->layout['list'] ?? $this->bread->layout['browse'] ?? [];
-        if (! empty($layout) && is_array($layout)) {
+        $layout = $this->listLayout();
+        if ($layout !== []) {
             foreach ($layout as $key => $config) {
                 if (is_string($key) && is_array($config) && ! empty($config['searchable'])) {
                     $field = $this->bread->getField($key);
@@ -93,13 +93,6 @@ class BreadQuery
 
         return array_values(array_unique($names));
     }
-
-    /**
-     * Columns a header click may sort by: visible fields with a column, unless
-     * the definition says `orderable: false`.
-     *
-     * @return array<int, string>
-     */
 
     /**
      * The columns the browse listing shows: the layout's column order and
@@ -235,7 +228,7 @@ class BreadQuery
     }
 
     /** @return array<int|string, mixed> */
-    protected function listLayout(): array
+    private function listLayout(): array
     {
         $layout = $this->bread->layout['list'] ?? [];
 
@@ -275,12 +268,18 @@ class BreadQuery
         return BreadDefinition::orderFieldsByLayout($columns, is_array($order) ? $order : []);
     }
 
+    /**
+     * Columns a header click may sort by: visible fields with a column, unless
+     * the definition says `orderable: false`.
+     *
+     * @return array<int, string>
+     */
     public function orderable(): array
     {
         $names = [];
 
-        $layout = $this->bread->layout['list'] ?? $this->bread->layout['browse'] ?? [];
-        if (! empty($layout) && is_array($layout)) {
+        $layout = $this->listLayout();
+        if ($layout !== []) {
             foreach ($layout as $key => $config) {
                 if (is_string($key) && is_array($config)) {
                     $orderable = $config['orderable'] ?? ($config['sortable'] ?? true);
@@ -466,13 +465,6 @@ class BreadQuery
     }
 
     /**
-     * Inline per-column search. The allowlist comes from searchable(), so only
-     * declared, visible search columns are honoured: a forged column name and
-     * a field hidden by its ability can never reach SQL.
-     *
-     * @param  array<string, mixed>  $columnSearch
-     */
-    /**
      * Rows that tie on the sort column come back in no fixed order, so
      * paging could show a row twice and skip another. The key breaks the tie.
      */
@@ -485,6 +477,13 @@ class BreadQuery
         }
     }
 
+    /**
+     * Inline per-column search. The allowlist comes from searchable(), so only
+     * declared, visible search columns are honoured: a forged column name and
+     * a field hidden by its ability can never reach SQL.
+     *
+     * @param  array<string, mixed>  $columnSearch
+     */
     protected function applyColumnSearch(Builder $query, array $columnSearch): void
     {
         $allowed = $this->searchable();
