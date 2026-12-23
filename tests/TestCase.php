@@ -68,8 +68,16 @@ abstract class TestCase extends OrchestraTestCase
     protected function defineEnvironment($app): void
     {
         // Never let tests write plugin/settings/BREAD state into the shared skeleton.
-        $this->tardisStorage = sys_get_temp_dir().'/tardis-testbench-storage-'.uniqid();
+        $this->tardisStorage = sys_get_temp_dir().'/tardis-testbench-storage-'.uniqid(getmypid().'-');
         $app->useStoragePath($this->tardisStorage);
+
+        // With --parallel the workers share the skeleton's compiled views, and a
+        // test that runs view:clear would delete them under another worker.
+        if (is_string($token = getenv('TEST_TOKEN')) && $token !== '') {
+            $compiled = sys_get_temp_dir().'/tardis-testbench-views-'.md5(__DIR__).'-'.$token;
+            (new Filesystem)->ensureDirectoryExists($compiled);
+            $app['config']->set('view.compiled', $compiled);
+        }
 
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', self::testing_connection());

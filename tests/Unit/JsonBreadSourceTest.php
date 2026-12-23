@@ -8,7 +8,7 @@ use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\Sources\JsonBreadSource;
 
 beforeEach(function () {
-    $this->path = sys_get_temp_dir().'/tardis-bread-'.uniqid();
+    $this->path = sys_get_temp_dir().'/tardis-bread-'.uniqid(getmypid().'-');
 });
 
 afterEach(function () {
@@ -420,7 +420,7 @@ test('save prunes backups to the configured retention', function () {
 });
 
 test('a slug that could leave the bread directory is treated as unknown', function (string $slug) {
-    $dir = sys_get_temp_dir().'/tardis-slug-'.uniqid();
+    $dir = sys_get_temp_dir().'/tardis-slug-'.uniqid(getmypid().'-');
     mkdir($dir);
     file_put_contents(dirname($dir).'/escape.json', '{"slug":"escape","fields":[]}');
 
@@ -434,7 +434,7 @@ test('a slug that could leave the bread directory is treated as unknown', functi
 })->with(['../escape', '..\\escape', 'a/b', '.hidden', '']);
 
 test('writing, backing up or rolling back a path-like slug is refused', function (string $slug) {
-    $dir = sys_get_temp_dir().'/tardis-slug-'.uniqid();
+    $dir = sys_get_temp_dir().'/tardis-slug-'.uniqid(getmypid().'-');
     mkdir($dir);
 
     $source = new JsonBreadSource($dir);
@@ -449,7 +449,7 @@ test('writing, backing up or rolling back a path-like slug is refused', function
 })->with(['../escape', 'a/b', '..']);
 
 test('a definition read twice is parsed once and handed out as a copy', function () {
-    $path = sys_get_temp_dir().'/tardis-bread-memo-'.uniqid();
+    $path = sys_get_temp_dir().'/tardis-bread-memo-'.uniqid(getmypid().'-');
     $source = new JsonBreadSource($path);
     $source->save(['slug' => 'memo', 'model' => '', 'name' => 'Memo', 'fields' => [['name' => 'title', 'type' => 'text']]]);
 
