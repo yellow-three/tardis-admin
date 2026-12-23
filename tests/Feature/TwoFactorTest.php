@@ -18,6 +18,9 @@ class TwoFactorUser extends Authenticatable
 }
 
 beforeEach(function () {
+    // A code is only valid around its own 30-second step: hold the clock still.
+    $this->freezeTime();
+
     Schema::dropIfExists('users');
     Schema::create('users', function ($table) {
         $table->id();

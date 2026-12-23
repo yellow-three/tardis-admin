@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Carbon;
 use Tardis\Auth\TwoFactor\Totp;
 
 // RFC 6238 appendix B, SHA-1 secret "12345678901234567890" (last six digits).
@@ -26,6 +27,20 @@ test('a code is accepted one step either side, and never twice', function () {
         ->and(Totp::verify(RFC_SEED, $code, null, $time + 90))->toBeNull()
         ->and(Totp::verify(RFC_SEED, $code, $step, $time))->toBeNull()
         ->and(Totp::verify(RFC_SEED, '12345', null, $time))->toBeNull();
+});
+
+test('the current step follows the application clock', function () {
+    // The last second of a step, then the first second of the next one.
+    $this->travelTo(Carbon::createFromTimestamp(1_700_000_009));
+    $code = Totp::code(RFC_SEED, Totp::currentStep() - 1);
+
+    expect(Totp::currentStep())->toBe(56_666_666)
+        ->and(Totp::verify(RFC_SEED, $code))->toBe(56_666_665);
+
+    $this->travelTo(Carbon::createFromTimestamp(1_700_000_010));
+
+    expect(Totp::currentStep())->toBe(56_666_667)
+        ->and(Totp::verify(RFC_SEED, $code))->toBeNull();
 });
 
 test('a new secret is base32 and the uri names issuer and account', function () {
