@@ -24,7 +24,7 @@ final class RelationFieldFactory
     ];
 
     /** Columns tried, in order, as the label of a related record. */
-    private const LABEL_COLUMNS = ['name', 'title', 'label', 'email', 'slug'];
+    public const LABEL_COLUMNS = ['name', 'title', 'label', 'email', 'slug', 'author', 'subject', 'code'];
 
     public static function supports(string $relationType): bool
     {
@@ -54,10 +54,16 @@ final class RelationFieldFactory
         $existing = $fields[$name] ?? [];
         $listed = in_array($type, ['belongs_to', 'belongs_to_many'], true);
 
+        $existingLabel = $existing['label'] ?? null;
+        $automatic = Str::headline($name);
+        $label = is_string($existingLabel) && $existingLabel !== '' && $existingLabel !== $automatic
+            ? $existingLabel
+            : Str::headline($relation);
+
         return [
             'name' => $name,
             'type' => $type,
-            'label' => $existing['label'] ?? Str::headline($relation),
+            'label' => $label,
             'required' => $existing['required'] ?? false,
             'browse' => $existing['browse'] ?? $listed,
             'read' => $existing['read'] ?? true,

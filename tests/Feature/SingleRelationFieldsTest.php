@@ -214,3 +214,66 @@ test('a definition no longer carries a separate relationships list', function ()
 test('has_one shows the linked record on the detail page', function () {
     expect((new HasOneField('profile'))->labelColumn('name')->read(new SingleRelProfile(['name' => 'Ada'])))->toBe('Ada');
 });
+
+test('adding a detected relation in the builder appends it to the read layout when readable', function () {
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', SingleRelPost::class)
+        ->call('detectFields')
+        ->set('readLayout', ['title']);
+
+    $component->call('addRelationField', 'profile');
+
+    expect($component->get('readLayout'))->toBe(['title', 'profile']);
+
+    // A relation marked not readable stays out of the read layout.
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', SingleRelPost::class)
+        ->call('detectFields')
+        ->set('readLayout', ['title'])
+        ->set('fieldConfig.profile', ['name' => 'profile', 'type' => 'text', 'read' => false])
+        ->call('addRelationField', 'profile');
+
+    expect($component->get('readLayout'))->toBe(['title']);
+});
+
+test('a belongs_to added from a relation drops the automatic foreign-key label', function () {
+    $fields = ['category_id' => ['name' => 'category_id', 'type' => 'number', 'label' => 'Category Id']];
+
+    $field = RelationFieldFactory::fromDetected('category', ['type' => 'belongsTo', 'model' => SingleRelCategory::class, 'foreign_key' => 'category_id'], $fields);
+
+    expect($field['label'])->toBe('Category');
+
+    $custom = ['category_id' => ['name' => 'category_id', 'type' => 'number', 'label' => 'Kind']];
+    $field = RelationFieldFactory::fromDetected('category', ['type' => 'belongsTo', 'model' => SingleRelCategory::class, 'foreign_key' => 'category_id'], $custom);
+
+    expect($field['label'])->toBe('Kind');
+});
+
+test('a relation label column also tries author, subject and code before the key', function () {
+    Schema::dropIfExists('rel_label_fallback');
+    Schema::create('rel_label_fallback', function (Blueprint $table) {
+        $table->id();
+        $table->string('author')->nullable();
+        $table->string('subject')->nullable();
+        $table->string('code')->nullable();
+    });
+
+    $model = new class extends Model {
+        protected $table = 'rel_label_fallback';
+
+        public $timestamps = false;
+    };
+
+    expect(RelationFieldFactory::labelColumn($model::class))->toBe('author');
+
+    Schema::dropColumns('rel_label_fallback', ['author']);
+    expect(RelationFieldFactory::labelColumn($model::class))->toBe('subject');
+
+    Schema::dropColumns('rel_label_fallback', ['subject']);
+    expect(RelationFieldFactory::labelColumn($model::class))->toBe('code');
+
+    Schema::dropColumns('rel_label_fallback', ['code']);
+    expect(RelationFieldFactory::labelColumn($model::class))->toBe('id');
+
+    Schema::dropIfExists('rel_label_fallback');
+});
