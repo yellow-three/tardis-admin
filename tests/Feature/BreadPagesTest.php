@@ -465,3 +465,67 @@ test('the column filter sits on its own line with a usable minimum width', funct
 
     File::deleteDirectory($path);
 });
+
+class BreadTitleTestUser extends \Illuminate\Foundation\Auth\User
+{
+    protected $table = 'users';
+
+    protected $guarded = [];
+}
+
+test('BREAD page titles use the resolved resource names', function () {
+    Schema::dropIfExists('users');
+    Schema::create('users', function (Blueprint $table) {
+        $table->id();
+        $table->string('name')->nullable();
+        $table->string('email')->nullable();
+        $table->string('password')->nullable();
+        $table->rememberToken();
+        $table->timestamps();
+    });
+
+    Schema::create('bread_page_posts', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->timestamps();
+    });
+
+    $path = sys_get_temp_dir().'/tardis-title-'.uniqid();
+    app()->instance(JsonBreadSource::class, $source = new JsonBreadSource($path));
+    $source->save([
+        'slug' => 'products',
+        'model' => BreadPageTestModel::class,
+        'name' => ['en' => 'Product', 'tr' => 'Ürün'],
+        'name_plural' => ['en' => 'Products', 'tr' => 'Ürünler'],
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title', 'browse' => true, 'read' => true],
+        ],
+    ]);
+    reloadAdminRoutes();
+
+    $post = BreadPageTestModel::create(['title' => 'A product']);
+    $this->actingAs(BreadTitleTestUser::create(['name' => 'Ada', 'email' => 'ada@example.test', 'password' => 'x']));
+
+    $this->get('/admin/products')->assertOk()
+        ->assertSee('<title>Products - ', false)
+        ->assertSee('Products</h1>', false);
+
+    $this->get('/admin/products/create')->assertOk()
+        ->assertSee('<title>Create Product - ', false)
+        ->assertSee('Create Product</h1>', false);
+
+    $this->get('/admin/products/'.$post->id.'/edit')->assertOk()
+        ->assertSee('<title>Edit Product - ', false)
+        ->assertSee('Edit Product</h1>', false);
+
+    $this->get('/admin/products/'.$post->id)->assertOk()
+        ->assertSee('<title>Product - ', false)
+        ->assertSee('Product</h1>', false);
+
+    app()->setLocale('tr');
+
+    $this->get('/admin/products')->assertOk()
+        ->assertSee('<title>Ürünler - ', false);
+
+    File::deleteDirectory($path);
+});

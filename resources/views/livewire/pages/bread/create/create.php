@@ -64,6 +64,13 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
         return $this->breadArray();
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData([
+            'title' => __('tardis::bread.create_record', ['name' => $this->definition()->resolvedName()]),
+        ]);
+    }
+
     public function mount(string $slug): void
     {
         $this->slug = $slug;

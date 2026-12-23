@@ -47,6 +47,11 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
         return $this->breadArray();
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData(['title' => $this->definition()->resolvedName()]);
+    }
+
     public function mount(string $slug, int|string $id): void
     {
         $this->slug = $slug;

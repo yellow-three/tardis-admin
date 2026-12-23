@@ -355,6 +355,11 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         return app(\Tardis\Auth\BreadAuthorization::class)->allows('add', $this->slug);
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData(['title' => $this->definition()->resolvedNamePlural()]);
+    }
+
     protected function findRecord(int|string $id): Model
     {
         $model = $this->bread['model'] ?? null;
