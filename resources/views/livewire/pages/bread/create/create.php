@@ -137,7 +137,7 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
 
             $value = $field->add($field->default);
 
-            if ($field->default !== null || $value !== null) {
+            if ($field->default !== null || $value !== null || $field->initializesCreateValue()) {
                 $this->form[$field->name] = $value;
             }
         }
@@ -263,18 +263,28 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
 
     protected function validationRules(): array
     {
-        return FieldValidationRules::for($this->fields, $this->form, $this->activeLocale, 'add');
+        return FieldValidationRules::for($this->validationFields(), $this->form, $this->activeLocale, 'add');
     }
 
     protected function validationMessages(): array
     {
         // Interface messages follow the panel locale, not the content tab.
-        return FieldValidationRules::messages($this->fields, null, 'add');
+        return FieldValidationRules::messages($this->validationFields(), null, 'add');
+    }
+
+    protected function validationAttributes(): array
+    {
+        return FieldValidationRules::attributes($this->validationFields(), null, 'add');
+    }
+
+    protected function validationFields(): array
+    {
+        return FieldValidationRules::withModelClass($this->fields, $this->bread['model'] ?? null);
     }
 
     public function save(): void
     {
-        $this->validate($this->validationRules(), $this->validationMessages());
+        $this->validate($this->validationRules(), $this->validationMessages(), $this->validationAttributes());
 
         $modelClass = $this->bread['model'] ?? null;
 

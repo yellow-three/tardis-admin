@@ -155,6 +155,7 @@ return [
         'search_key_not_searchable' => 'Der Suchschlüssel „:key“ ist im Browse-Layout nicht als durchsuchbar markiert.',
         'tab_without_fields' => 'Dem Edit-Tab „:tab“ sind keine Felder zugewiesen.',
         'soft_delete_disabled' => 'Das Modell verwendet SoftDeletes, aber Soft Delete ist für dieses BREAD deaktiviert.',
+        'invalid_validation' => 'Diese Felder haben Validierungsregeln, die einen Parameter benötigen, und werden ignoriert, bis sie ergänzt sind: :fields.',
         'unsupported_translatable' => 'Diese Felder sind als übersetzbar markiert, aber ihr Typ kann keine Werte je Sprache halten: :fields. Der Schlüssel wird ignoriert und das Feld verhält sich wie ein normales; entfernen Sie ihn aus der Definition.',
         'unusable_order_column' => 'Sortierspalte „:column“ kann für die manuelle Sortierung nicht verwendet werden: Sie muss ein numerisches Feld sein, das weder Schlüssel noch Zeitstempel noch Fremdschlüssel ist. Die Schaltfläche „Sortieren“ bleibt ausgeblendet, bis sie geändert wird.',
     ],

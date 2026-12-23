@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
+use DateTimeInterface;
+use Tardis\Formfields\Concerns\ParsesDates;
 use Tardis\Formfields\Formfield;
 
 class DateTimeField extends Formfield
 {
+    use ParsesDates;
+
     protected array $configurable = ['with_time' => 'withTime'];
 
     public bool $withTime = true;
@@ -32,6 +36,27 @@ class DateTimeField extends Formfield
     public function render(): string
     {
         return 'tardis::formfields.datetime';
+    }
+
+    public function add(mixed $value): mixed
+    {
+        return $this->edit($value);
+    }
+
+    public function edit(mixed $value): mixed
+    {
+        return $this->formatTemporal($value, fn (DateTimeInterface $date): string => $this->formatValue($date));
+    }
+
+    protected function formatValue(DateTimeInterface $value): string
+    {
+        if (! $this->withTime) {
+            return $value->format('Y-m-d');
+        }
+
+        return ((int) $value->format('s') === 0)
+            ? $value->format('Y-m-d\TH:i')
+            : $value->format('Y-m-d\TH:i:s');
     }
 
     protected function extraViewData(): array

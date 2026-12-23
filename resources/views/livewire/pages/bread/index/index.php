@@ -30,6 +30,7 @@ use Tardis\Bread\Export\Xlsx;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Import\CsvImporter;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
+use Tardis\Bread\MissingColumnsException;
 use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\RelatedRecords;
 use Tardis\Formfields\Formfield;
@@ -506,10 +507,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $field = collect($this->bread['fields'] ?? [])->firstWhere('name', $name);
         $form = [$name => is_scalar($value) || $value === null ? $value : null];
 
+        $fields = FieldValidationRules::withModelClass([$field], $this->bread['model'] ?? null);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for([$field], $form, null, 'edit'),
-            FieldValidationRules::messages([$field], null, 'edit'),
+            FieldValidationRules::for($fields, $form, null, 'edit', $record),
+            FieldValidationRules::messages($fields, null, 'edit'),
+            FieldValidationRules::attributes($fields, null, 'edit'),
         );
 
         if ($validator->fails()) {
@@ -518,7 +521,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return false;
         }
 
-        app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        try {
+            app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        } catch (MissingColumnsException $e) {
+            $this->dispatch('tardis-toast', message: __('tardis::bread.fields_required_by_database', ['fields' => implode(', ', $e->columns)]), type: 'error');
+
+            return false;
+        }
+
         unset($this->listing);
         $this->dispatch('tardis-toast', message: __('tardis::bread.item_updated'), type: 'success');
 

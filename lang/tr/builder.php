@@ -155,6 +155,7 @@ return [
         'search_key_not_searchable' => '":key" arama anahtarı liste düzeninde aranabilir olarak işaretli değil.',
         'tab_without_fields' => '":tab" düzenleme sekmesine alan atanmamış.',
         'soft_delete_disabled' => 'Model SoftDeletes kullanıyor ama bu BREAD için yumuşak silme kapalı.',
+        'invalid_validation' => 'Şu alanlarda parametre gerektiren doğrulama kuralları var ve tamamlanana kadar yok sayılacak: :fields.',
         'unsupported_translatable' => 'Şu alanlar çevrilebilir işaretli ama türleri dil başına değer tutamaz: :fields. Anahtar yok sayılır ve alan düz davranır; tanımdan kaldırın.',
         'unusable_order_column' => 'Sıralama sütunu ":column" elle sıralama için kullanılamaz: anahtar, zaman damgası ya da yabancı anahtar olmayan sayısal bir alan olmalı. Değiştirilene dek Sırala düğmesi gizlenir.',
     ],

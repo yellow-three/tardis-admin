@@ -89,6 +89,67 @@ final class DefinitionHealth
     }
 
     /**
+     * Fields whose validation contains a bare rule that needs a parameter
+     * (max, unique without table, etc.). These would crash validation at runtime.
+     *
+     * @param  array<string, mixed>|BreadDefinition  $definition
+     * @return list<string>
+     */
+    public static function invalidValidationRules(array|BreadDefinition $definition): array
+    {
+        $data = $definition instanceof BreadDefinition ? $definition->toArray() : $definition;
+        $bad = [];
+
+        foreach ((array) ($data['fields'] ?? []) as $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+
+            self::collectInvalidRules($bad, $field, ['validation', 'validation_add', 'validation_edit', 'element_validation'], (string) ($field['name'] ?? ''));
+
+            foreach (($field['fields'] ?? []) as $subfield) {
+                if (! is_array($subfield)) {
+                    continue;
+                }
+
+                self::collectInvalidRules($bad, $subfield, ['validation', 'validation_add', 'validation_edit'], (string) ($subfield['name'] ?? ($field['name'] ?? '')));
+            }
+        }
+
+        return array_values(array_unique($bad));
+    }
+
+    /**
+     * @param  list<string>  $bad
+     * @param  array<string, mixed>  $source
+     * @param  list<string>  $keys
+     */
+    private static function collectInvalidRules(array &$bad, array $source, array $keys, string $name): void
+    {
+        foreach ($keys as $key) {
+            foreach (FieldValidationRules::splitRules($source[$key] ?? []) as $rule) {
+                $parsed = FieldValidationRules::parseRule($rule);
+
+                if (self::isInvalidRule($parsed)) {
+                    $bad[] = $name.': '.$parsed['name'];
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array{name: string, has_parameter: bool, parameters: string|null}  $parsed
+     */
+    private static function isInvalidRule(array $parsed): bool
+    {
+        if ($parsed['name'] === 'unique') {
+            return ! $parsed['has_parameter'];
+        }
+
+        return ! $parsed['has_parameter'] && in_array($parsed['name'], FieldValidationRules::RULES_REQUIRING_PARAMETER, true);
+    }
+
+    /**
      * The columns of a model's table, or null when there is no model or no
      * table to compare with.
      *

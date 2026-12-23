@@ -155,6 +155,7 @@ return [
         'search_key_not_searchable' => 'Search key ":key" is not flagged searchable in the browse layout.',
         'tab_without_fields' => 'Edit tab ":tab" has no fields assigned.',
         'soft_delete_disabled' => 'The model uses SoftDeletes but soft delete is disabled for this BREAD.',
+        'invalid_validation' => 'These fields have validation rules that need a parameter and will be ignored until completed: :fields.',
         'unsupported_translatable' => 'These fields are marked translatable but their type cannot hold per-locale values: :fields. The key is ignored and the field behaves as plain; remove it from the definition.',
         'unusable_order_column' => 'Order column ":column" cannot be used for manual ordering: it must be a numeric field that is not the key, a timestamp or a foreign key. The Order button is hidden until it is changed.',
     ],
