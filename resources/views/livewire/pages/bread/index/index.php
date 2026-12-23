@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -79,6 +80,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
 
     /** @var array<string, string> inline per-column search terms, keyed by column */
     public array $columnSearch = [];
+
+    /**
+     * Visible related records per relation, keyed by "relation|model",
+     * resolved once per page.
+     *
+     * @var array<string, WeakMap<Model, Collection<int, Model>>>
+     */
+    protected array $relationMaps = [];
 
     /**
      * Runs on every request, not only on mount: Livewire keeps component state
@@ -310,18 +319,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return ['items' => [], 'more' => 0];
         }
 
-        // The related BREAD may scope or owner-restrict its records: a raw
-        // relation would reveal labels the picker and the related page hide.
-        $related = RelatedRecords::visible(
-            $row,
-            $relation,
-            isset($field['model']) ? (string) $field['model'] : null
-        );
+        $model = isset($field['model']) ? (string) $field['model'] : null;
+        $map = $this->relationMap($relation, $model);
+        $related = $map[$row] ?? RelatedRecords::visible($row, $relation, $model);
 
         $limit = max(1, (int) ($field['display_limit'] ?? $field['limit'] ?? 3));
         $labelColumn = (string) ($field['label_column'] ?? 'name');
         $linkTo = isset($field['link_to']) && $field['link_to'] !== '' ? (string) $field['link_to'] : null;
-        $prefix = trim((string) config('tardis.admin.prefix', 'admin'), '/');
+        $prefix = $this->adminPrefix();
 
         $items = $related->take($limit)->map(function (mixed $item) use ($labelColumn, $linkTo, $prefix): array {
             $label = data_get($item, $labelColumn);
@@ -341,6 +346,31 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             'items' => $items,
             'more' => max(0, $related->count() - $limit),
         ];
+    }
+
+    /**
+     * Visible related records for the current page, resolved once per relation.
+     *
+     * @return WeakMap<Model, Collection<int, Model>>
+     */
+    protected function relationMap(string $relation, ?string $model): WeakMap
+    {
+        $key = $relation.'|'.($model ?? '');
+
+        if (! array_key_exists($key, $this->relationMaps)) {
+            $rows = $this->rows instanceof LengthAwarePaginator
+                ? collect($this->rows->items())
+                : collect($this->rows);
+
+            $this->relationMaps[$key] = RelatedRecords::visibleForRows($rows, $relation, $model);
+        }
+
+        return $this->relationMaps[$key];
+    }
+
+    public function adminPrefix(): string
+    {
+        return trim((string) config('tardis.admin.prefix', 'admin'), '/');
     }
 
     #[Computed]

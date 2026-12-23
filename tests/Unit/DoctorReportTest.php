@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tardis\Bread\BreadManager;
 use Tardis\Diagnostics\CheckResult;
 use Tardis\Diagnostics\DoctorReport;
+use Tardis\Support\SchemaState;
 
 beforeEach(function () {
     File::ensureDirectoryExists(storage_path('framework'));
@@ -109,4 +111,17 @@ test('the bread check fails for a definition whose model is missing', function (
 
 test('hasFailures is true when any check fails', function () {
     expect(DoctorReport::run()->hasFailures())->toBeTrue();
+});
+
+test('a report does not run the same table check query twice', function () {
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+
+    app(SchemaState::class)->forget();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    DoctorReport::run();
+
+    expect(tableListQueries(DB::getQueryLog()))->toHaveCount(1);
 });

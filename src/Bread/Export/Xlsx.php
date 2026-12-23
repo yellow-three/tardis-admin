@@ -18,8 +18,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class Xlsx
 {
-    private const CHUNK = 500;
-
     public static function available(): bool
     {
         return (bool) config('tardis.bread.xlsx', true) && class_exists(Writer::class) && class_exists(Reader::class);
@@ -39,8 +37,8 @@ final class Xlsx
         $writer->openToFile($path);
         $writer->addRow(self::textRow(array_map(fn (array $field) => $exporter->label($field), $columns)));
 
-        foreach ($query->lazy(self::CHUNK) as $row) {
-            $writer->addRow(self::textRow(array_map(fn (array $field) => $exporter->cell($row, $field), $columns)));
+        foreach ($exporter->rows($query, $columns) as $values) {
+            $writer->addRow(self::textRow($values));
         }
 
         $writer->close();
