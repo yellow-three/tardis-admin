@@ -32,8 +32,8 @@ function reportCheck(DoctorReport $report, string $name): CheckResult
     throw new RuntimeException("No check named [{$name}].");
 }
 
-test('run returns twelve checks', function () {
-    expect(DoctorReport::run()->checks)->toHaveCount(12);
+test('run returns thirteen checks', function () {
+    expect(DoctorReport::run()->checks)->toHaveCount(13);
 });
 
 test('toArray exposes the ok flag and the check shape', function () {
@@ -111,6 +111,40 @@ test('the bread check fails for a definition whose model is missing', function (
 
 test('hasFailures is true when any check fails', function () {
     expect(DoctorReport::run()->hasFailures())->toBeTrue();
+});
+
+test('the API auth check ignores the default sanctum middleware while the API is off', function () {
+    config()->set('tardis.api.enabled', false);
+    config()->set('tardis.api.middleware', ['api', 'auth:sanctum', 'throttle:60,1']);
+
+    expect(reportCheck(DoctorReport::run(), 'API auth')->isOk())->toBeTrue();
+});
+
+test('the API auth check fails for an unconfigured guard when the API is on', function () {
+    config()->set('tardis.api.enabled', true);
+    config()->set('tardis.api.middleware', ['api', 'auth:sanctum', 'throttle:60,1']);
+
+    $check = reportCheck(DoctorReport::run(), 'API auth');
+
+    expect($check->isFailure())->toBeTrue()
+        ->and($check->message)->toContain('sanctum')
+        ->and($check->hint)->toContain('Sanctum')
+        ->and($check->hint)->toContain('tardis.api.middleware');
+});
+
+test('the API auth check passes for configured guards and reports every unknown one', function () {
+    config()->set('tardis.api.enabled', true);
+    config()->set('auth.guards.api', ['driver' => 'token', 'provider' => 'users']);
+    config()->set('tardis.api.middleware', ['auth:api', 'auth:web']);
+
+    expect(reportCheck(DoctorReport::run(), 'API auth')->isOk())->toBeTrue();
+
+    config()->set('tardis.api.middleware', ['auth:api,missing-guard']);
+
+    $check = reportCheck(DoctorReport::run(), 'API auth');
+
+    expect($check->isFailure())->toBeTrue()
+        ->and($check->message)->toContain('missing-guard');
 });
 
 test('a report does not run the same table check query twice', function () {

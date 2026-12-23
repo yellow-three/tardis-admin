@@ -95,4 +95,7 @@ return [
         'slug' => 'Slug',
         'tags' => 'Etiquetas',
     ],
+    'enabled' => 'Activado',
+    'disabled' => 'Desactivado',
+    'save_failed' => 'No se pudo guardar la configuración.',
 ];

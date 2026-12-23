@@ -6,4 +6,5 @@ return [
     'default' => 'Standard',
     'powered_by_tardis_framework' => 'Powered by Tardis Framework',
     'media_files' => 'Mediendateien',
+    'unknown' => 'Unbekannt',
 ];

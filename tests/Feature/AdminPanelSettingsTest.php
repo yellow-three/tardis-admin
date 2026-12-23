@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Tardis\Settings\SettingsManager;
 
 class AdminPanelSettingsUser extends Authenticatable
@@ -122,4 +123,42 @@ test('a value changed from the preset is used', function () {
     $html = $this->get(route('tardis.dashboard'))->assertOk()->getContent();
 
     expect($html)->toContain('Acme Console')->not->toContain('calc(var(--spacing)');
+});
+
+test('the settings header actions wrap on a phone', function () {
+    $html = $this->get('/admin/settings')->assertOk()->getContent();
+
+    expect($html)->toContain('class="flex flex-wrap items-center justify-between gap-4 mb-6"')
+        ->and($html)->toContain('class="flex flex-wrap gap-2"');
+});
+
+test('saving invalid settings dispatches an error event instead of saved', function () {
+    app(SettingsManager::class)->create([
+        'key' => 'required_value',
+        'group' => 'test',
+        'type' => 'text',
+        'name' => 'Required value',
+        'value' => 'ok',
+        'validation' => ['required'],
+    ]);
+
+    $component = Livewire::test('tardis::pages.settings');
+
+    $component->set('values.test.required_value', '')
+        ->call('save')
+        ->assertDispatched('settings-errors')
+        ->assertNotDispatched('settings-saved');
+
+    $component->set('values.test.required_value', 'filled')
+        ->call('save')
+        ->assertDispatched('settings-saved')
+        ->assertNotDispatched('settings-errors');
+})->skip(onDatabaseState(), 'reads and writes the state file itself');
+
+test('Ctrl+S waits for the save result before showing a toast', function () {
+    $html = $this->get('/admin/settings')->assertOk()->getContent();
+
+    expect($html)->toContain("\$wire.\$on('settings-saved'")
+        ->and($html)->toContain("\$wire.\$on('settings-errors'")
+        ->and($html)->not->toMatch('/\$wire\.save\(\);\s*showNotification/');
 });

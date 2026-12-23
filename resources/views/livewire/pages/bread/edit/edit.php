@@ -80,6 +80,13 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
         return $this->breadArray();
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData([
+            'title' => __('tardis::bread.edit_record', ['name' => $this->definition()->resolvedName()]),
+        ]);
+    }
+
     public function mount(string $slug, int|string $id): void
     {
         $this->slug = $slug;

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -44,6 +45,9 @@ class RecordingAuthorizationPlugin implements AuthorizationPlugin
     /** @var array<int, string> */
     public static array $allowed = [];
 
+    /** @var array<string, array<int, mixed>> */
+    public static array $askedModels = [];
+
     public function name(): string
     {
         return 'recording-authz';
@@ -52,6 +56,7 @@ class RecordingAuthorizationPlugin implements AuthorizationPlugin
     public function can(string $ability, mixed $model = null): bool
     {
         static::$asked[] = $ability;
+        static::$askedModels[$ability][] = $model;
 
         return in_array($ability, static::$allowed, true);
     }
@@ -114,6 +119,7 @@ function bindAuthzBread(): void
 function allowAbilities(array $abilities): void
 {
     RecordingAuthorizationPlugin::$asked = [];
+    RecordingAuthorizationPlugin::$askedModels = [];
     RecordingAuthorizationPlugin::$allowed = $abilities;
 
     $manager = app(PluginManager::class);
@@ -527,3 +533,98 @@ test('every bread page re-checks its ability on later requests', function (strin
     'read' => ['tardis::pages.bread.read', 'read', ['id']],
     'edit' => ['tardis::pages.bread.edit', 'edit', ['id']],
 ]);
+
+test('a browse and read role sees no new, edit or inline-edit controls on the list', function () {
+    authzSchema();
+    bindAuthzBread();
+    allowAbilities(['browse bread-page-authz', 'read bread-page-authz']);
+
+    $this->actingAs(authzUser());
+
+    $post = BreadAuthzTestModel::create(['title' => 'Read only row']);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'bread-page-authz'])
+        ->assertOk()
+        ->assertSee('Read only row')
+        ->html();
+
+    expect($html)->toContain(route('tardis.bread.show', ['slug' => 'bread-page-authz', 'id' => $post->id]))
+        ->and($html)->not->toContain(route('tardis.bread.create', ['slug' => 'bread-page-authz']))
+        ->and($html)->not->toContain(route('tardis.bread.edit', ['slug' => 'bread-page-authz', 'id' => $post->id]));
+});
+
+test('the row edit and read checks receive the record for per-record policies', function () {
+    authzSchema();
+    bindAuthzBread();
+    allowAbilities(['browse bread-page-authz', 'read bread-page-authz', 'edit bread-page-authz']);
+
+    $this->actingAs(authzUser());
+
+    $post = BreadAuthzTestModel::create(['title' => 'Owned row']);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'bread-page-authz'])->html();
+
+    expect($html)->toContain(route('tardis.bread.edit', ['slug' => 'bread-page-authz', 'id' => $post->id]));
+
+    $editModels = RecordingAuthorizationPlugin::$askedModels['edit bread-page-authz'] ?? [];
+
+    expect(collect($editModels)->contains(
+        fn ($model) => $model instanceof BreadAuthzTestModel && $model->getKey() === $post->getKey()
+    ))->toBeTrue();
+});
+
+test('a browse-only role sees no new button in the empty list either', function () {
+    authzSchema();
+    bindAuthzBread();
+    allowAbilities(['browse bread-page-authz']);
+
+    $this->actingAs(authzUser());
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'bread-page-authz'])
+        ->assertOk()
+        ->assertSee(__('tardis::bread.no_records_found'))
+        ->html();
+
+    expect($html)->not->toContain(__('tardis::bread.new_record', ['name' => 'Authz Post']))
+        ->and($html)->not->toContain(route('tardis.bread.create', ['slug' => 'bread-page-authz']));
+});
+
+test('inline editing controls are hidden without the edit ability', function () {
+    authzSchema();
+    allowAbilities(['browse bread-page-authz']);
+
+    $dir = sys_get_temp_dir().'/tardis-inline-authz-'.uniqid();
+    mkdir($dir);
+    file_put_contents($dir.'/bread-page-authz.json', json_encode([
+        'slug' => 'bread-page-authz',
+        'model' => BreadAuthzTestModel::class,
+        'name' => 'Authz Post',
+        'name_plural' => 'Authz Posts',
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title', 'browse' => true, 'edit' => true, 'inline' => true],
+        ],
+    ]));
+    app()->instance(JsonBreadSource::class, new JsonBreadSource($dir));
+
+    $this->actingAs(authzUser());
+    BreadAuthzTestModel::create(['title' => 'Inline row']);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'bread-page-authz'])->html();
+
+    expect($html)->not->toContain('data-inline-field');
+
+    File::deleteDirectory($dir);
+});
+
+test('a browse-only role does not get the read page revert controls', function () {
+    authzSchema();
+    bindAuthzBread();
+    allowAbilities(['browse bread-page-authz', 'read bread-page-authz']);
+
+    $this->actingAs(authzUser());
+    $post = BreadAuthzTestModel::create(['title' => 'History row']);
+
+    Livewire::test('tardis::pages.bread.read', ['slug' => 'bread-page-authz', 'id' => $post->id])
+        ->assertOk()
+        ->assertDontSee(__('tardis::bread.history_revert'));
+});

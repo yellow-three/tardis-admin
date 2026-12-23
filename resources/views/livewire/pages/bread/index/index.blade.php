@@ -7,7 +7,7 @@
 <div>
     <x-tardis::page-header
         :title="$bread['name_plural'] ?? ucfirst($slug)"
-        :description="$bread['description'] ?? 'Browse records for this resource.'"
+        :description="$bread['description'] ?? __('tardis::bread.browse_records_for_this_resource')"
     >
         <x-slot:action>
             @if ($this->canReorder() && app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug))
@@ -34,10 +34,12 @@
                     </button>
                 @endif
             @endif
-            <a href="{{ $this->createUrl }}" class="btn btn-primary">
-                <x-tardis::icon name="plus" class="w-4 h-4" />
-                {{ __('tardis::bread.new_record', ['name' => $bread['name'] ?? ucfirst($slug)]) }}
-            </a>
+            @if ($this->canAdd)
+                <a href="{{ $this->createUrl }}" class="btn btn-primary">
+                    <x-tardis::icon name="plus" class="w-4 h-4" />
+                    {{ __('tardis::bread.new_record', ['name' => $bread['name'] ?? ucfirst($slug)]) }}
+                </a>
+            @endif
         </x-slot:action>
     </x-tardis::page-header>
 
@@ -199,7 +201,7 @@
                                         <input
                                             type="search"
                                             wire:model.live.debounce.400ms="columnSearch.{{ $fieldName }}"
-                                            class="input input-xs mt-1 w-full font-normal"
+                                            class="input input-xs mt-1 block w-32 font-normal"
                                             placeholder="{{ __('tardis::bread.filter') }}"
                                             aria-label="{{ __('tardis::bread.filter') }}: {{ $field['label'] ?? ucfirst($fieldName) }}"
                                             autocomplete="off"
@@ -212,6 +214,8 @@
                     </thead>
                     <tbody>
                         @foreach ($this->rows as $row)
+                            @php($mayEditRow = app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug, $row))
+                            @php($mayReadRow = app(\Tardis\Auth\BreadAuthorization::class)->allows('read', $slug, $row))
                             <tr wire:key="row-{{ $row->getKey() }}">
                                 @if ($bulkActions->isNotEmpty())
                                     <td><input type="checkbox" wire:model.live="selected" value="{{ $row->getKey() }}" class="checkbox checkbox-sm" aria-label="{{ __('tardis::bread.select') }}" /></td>
@@ -241,7 +245,7 @@
                                             @endif
                                         @else
                                             @php($value = data_get($row, $field['accessor'] ?? $fieldName))
-                                            @if (isset($inlineFields[$fieldName]) && empty($field['accessor']))
+                                            @if (isset($inlineFields[$fieldName]) && $mayEditRow && empty($field['accessor']))
                                                 @php($inlineKey = $row->getKey())
                                                 @php($inlineShown = $value ?? '-')
                                                 @php($inlineType = ($field['type'] ?? 'text') === 'number' ? 'number' : 'text')
@@ -275,8 +279,12 @@
                                 <td class="text-end">
                                     <div class="flex justify-end gap-2">
                                         @unless (method_exists($row, 'trashed') && $row->trashed())
-                                            <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
-                                            <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
+                                            @if ($mayReadRow)
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
+                                            @endif
+                                            @if ($mayEditRow)
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
+                                            @endif
                                         @endunless
                                         @foreach ($actions as $action)
                                             @if ($action->appliesTo($row))

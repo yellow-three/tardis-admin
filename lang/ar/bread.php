@@ -127,4 +127,5 @@ return [
         'too_many' => 'يمكنك الاحتفاظ بـ 20 طريقة عرض كحد أقصى لكل قائمة.',
     ],
     'export_xlsx' => 'تصدير Excel',
+    'browse_records_for_this_resource' => 'تصفح السجلات لهذا المورد.',
 ];

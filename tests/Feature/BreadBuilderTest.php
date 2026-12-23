@@ -799,6 +799,25 @@ test('builder keeps validation_messages on a field through save', function () {
     ]);
 });
 
+test('the slug hint wraps instead of widening the builder on a phone', function () {
+    $source = new JsonBreadSource($this->breadPath);
+    app()->instance(JsonBreadSource::class, $source);
+    $source->save([
+        'slug' => 'bread-builder-test',
+        'model' => BreadBuilderTestModel::class,
+        'name' => 'Bread Builder Test',
+        'name_plural' => 'Bread Builder Test Models',
+        'fields' => [
+            ['name' => 'name', 'type' => 'text', 'label' => 'Name'],
+        ],
+    ]);
+
+    $html = Livewire::test('tardis::pages.bread-builder', ['slug' => 'bread-builder-test'])->html();
+
+    expect($html)->toContain(__('tardis::builder.generated_from_the_plural_name_until_09c2'))
+        ->and($html)->toMatch('/<p class="mt-1 text-sm text-base-content\/50">\s*'.preg_quote(__('tardis::builder.generated_from_the_plural_name_until_09c2'), '/').'/s');
+});
+
 test('the builder keeps an order column it cannot reorder by, and only hides the order page', function () {
     // Through config, not a bound instance: each Livewire request rebuilds
     // the scoped source, and the builder saves during one of those requests.

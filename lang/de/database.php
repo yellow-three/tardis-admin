@@ -75,4 +75,5 @@ return [
     'migration_written' => 'Migration nach :file geschrieben. Führen Sie php artisan migrate aus, um sie hier anzuwenden, und committen Sie sie für die anderen Umgebungen.',
     'migrations_notice_migrate' => 'Jede Änderung wird als Migration unter database/migrations geschrieben und sofort ausgeführt; committen Sie die Datei, damit andere Umgebungen dieselbe Änderung erhalten.',
     'migrations_notice_write' => 'Änderungen werden nur als Migrationen unter database/migrations geschrieben; führen Sie php artisan migrate aus, um sie anzuwenden.',
+    'unknown' => 'unbekannt',
 ];

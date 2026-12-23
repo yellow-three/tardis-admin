@@ -47,6 +47,11 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
         return $this->breadArray();
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData(['title' => $this->definition()->resolvedName()]);
+    }
+
     public function mount(string $slug, int|string $id): void
     {
         $this->slug = $slug;
@@ -92,7 +97,9 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
 
     public function canRevert(): bool
     {
-        return app(BreadAuthorization::class)->allows('edit', $this->slug);
+        $record = $this->definition()->query()->findOrFail($this->id);
+
+        return app(BreadAuthorization::class)->allows('edit', $this->slug, $record);
     }
 
     /** Put back the values one update replaced; the undo is logged as an update. */

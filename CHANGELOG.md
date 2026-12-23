@@ -29,6 +29,16 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- BREAD list actions now follow BreadAuthorization with the record passed to per-record policies: New is hidden without `add`, Edit and inline editing without `edit`, View without `read`, and the read page stops offering history restore without edit (no extra query per row).
+- The BREAD column filter sits on its own line under the header label with a usable minimum width instead of covering the next column title.
+- Remaining English fallbacks in views (BREAD list description, theme preview, media/database types, settings toggle) now come from `lang/` in every locale, and the hardcoded-text test also catches string literals after `??`.
+- BREAD list, create, edit and view tabs and top bars show the resource's resolved name (for example Products, Create Product, Edit Product, Product) instead of the generic BREAD/Create/Edit/View titles.
+- The settings header actions wrap on a 390px phone and the BREAD builder's slug hint wraps instead of making the page wider.
+- Ctrl+S on the settings page shows the success toast only when the save succeeded and otherwise shows the validation error.
+- Chart widgets skip crowded x-axis labels when their estimated text width exceeds the step, always keeping the newest label; hover titles still include every label.
+- The database editor shows a `timestamp` column as timestamp, maps char/enum/small and medium ints/uuid/tinyint(1) appropriately, keeps untouched saves unchanged and preserves the type when only renaming or changing nullability of an exact type.
+- `tardis:doctor` reports an unconfigured `auth:<guard>` in `tardis.api.middleware` when the API is enabled, telling you to install Sanctum or change the middleware list.
+- Global search reports exceptions from a broken BREAD to the log while still showing the other results.
 - Checking one `belongs_to_many` option on a create form no longer ticks every option or stores id 1; checkbox groups start as lists on create and edit, and a boolean submitted for a relation is ignored.
 - Date, datetime and time fields show stored date/timestamp values in their edit controls and normalise create defaults, preserving the value's timezone and non-zero seconds.
 - Date-time and time inputs accept a value with seconds, and an inline number input accepts decimals; the browser refused to submit them before.

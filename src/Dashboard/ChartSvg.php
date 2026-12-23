@@ -68,8 +68,10 @@ final class ChartSvg
             $svg .= sprintf('<text x="%d" y="%s" font-size="11" text-anchor="end" fill="currentColor" fill-opacity="0.6">%s</text>', $left - 6, $lineY + 4, e(self::number($max * $fraction)));
         }
 
-        foreach ($labels as $index => $label) {
-            $svg .= sprintf('<text x="%s" y="%d" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.6">%s</text>', round($left + $step * ($index + 0.5), 1), $height - 6, e(mb_strimwidth($label, 0, 14, '…')));
+        $shown = array_map(fn (string $label): string => mb_strimwidth($label, 0, 14, '…'), $labels);
+
+        foreach (self::labelIndexes($shown, $step) as $index) {
+            $svg .= sprintf('<text x="%s" y="%d" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.6">%s</text>', round($left + $step * ($index + 0.5), 1), $height - 6, e($shown[$index]));
         }
 
         $series = count($datasets);
@@ -101,6 +103,42 @@ final class ChartSvg
         }
 
         return $svg;
+    }
+
+    /**
+     * Pick the labels that fit without overlapping. Spacing is anchored at
+     * the newest (last) label so it is always shown; the stride is every nth
+     * label when the estimated text width does not fit one step.
+     *
+     * @param  list<string>  $labels
+     * @return list<int>
+     */
+    private static function labelIndexes(array $labels, float $step): array
+    {
+        $count = count($labels);
+
+        if ($count === 0) {
+            return [];
+        }
+
+        $width = 0.0;
+
+        foreach ($labels as $label) {
+            // Font-size is 11px; ~7px per character is a safe average across
+            // Latin, Cyrillic and Arabic glyphs plus a little breathing room.
+            $width = max($width, mb_strlen($label) * 7.0);
+        }
+
+        $stride = max(1, (int) ceil($width / max(0.01, $step)));
+        $indexes = [];
+
+        for ($index = $count - 1; $index >= 0; $index -= $stride) {
+            $indexes[] = $index;
+        }
+
+        sort($indexes);
+
+        return $indexes;
     }
 
     /**
