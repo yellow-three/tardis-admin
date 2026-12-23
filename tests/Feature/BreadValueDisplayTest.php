@@ -210,3 +210,26 @@ test('a csv export of labels, booleans and dates imports back to the stored valu
         ->and($copy->published_at->format('Y-m-d H:i'))->toBe('2026-12-24 13:45')
         ->and($copy->opens_at)->toBe('09:30:00');
 });
+
+test('the same thumbnail and colour swatch markup renders in the list and on the read page', function () {
+    Storage::disk('public')->put('uploads/photo.jpg', 'x');
+    Storage::disk('public')->put('uploads/photo-small.jpg', 'x');
+
+    DisplayValuePost::create([
+        'title' => 'Markup',
+        'cover' => 'uploads/photo.jpg',
+        'accent' => '#ff0000',
+    ]);
+
+    $image = '<img src="'.e(Storage::disk('public')->url('uploads/photo-small.jpg')).'" alt="" class="h-8 w-8 rounded-box object-cover border border-base-300" loading="lazy" />';
+    $swatch = '<span class="h-4 w-4 shrink-0 rounded-box border border-base-300" style="background-color: #ff0000"></span>'
+        .' <span class="font-mono">#ff0000</span>';
+
+    $index = Livewire::test('tardis::pages.bread.index', ['slug' => 'display-value-posts'])->html();
+    $read = Livewire::test('tardis::pages.bread.read', ['slug' => 'display-value-posts', 'id' => 1])->html();
+
+    foreach ([$index, $read] as $html) {
+        $html = preg_replace('/\s+/', ' ', $html);
+        expect($html)->toContain($image)->toContain($swatch);
+    }
+});

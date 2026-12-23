@@ -432,3 +432,18 @@ test('an upload rejected by the media.allowed-extensions setting is refused', fu
     File::delete($settingsFile);
     app()->forgetInstance(SettingsManager::class);
 })->skip(onDatabaseState(), 'writes the state file');
+
+test('breadcrumbs follow the current folder path', function () {
+    Storage::disk('public')->put('media/box/deep/photo.jpg', 'a');
+
+    $page = Livewire::test('tardis::pages.media-browser')
+        ->call('navigateTo', 'box/deep')
+        ->assertSee('box')
+        ->assertSee('deep');
+
+    expect($page->instance()->getBreadcrumbs())->toBe([
+        ['label' => 'Home', 'path' => ''],
+        ['label' => 'box', 'path' => 'box'],
+        ['label' => 'deep', 'path' => 'box/deep'],
+    ]);
+});
