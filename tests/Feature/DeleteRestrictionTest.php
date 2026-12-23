@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tardis\Bread\ForeignKeyViolation;
+use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\Sources\JsonBreadSource;
 
 class RestrictParent extends Model
@@ -162,7 +163,27 @@ test('the JSON API answers 409 when a delete violates a restrict foreign key', f
 test('only a foreign key violation counts as a record in use', function () {
     $foreign = new QueryException('testing', 'delete from x', [], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed', 23000));
     $notNull = new QueryException('testing', 'delete from x', [], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 19 NOT NULL constraint failed: x.y', 23000));
+    $restrict = new QueryException('testing', 'delete from x', [], new PDOException('SQLSTATE[23001]: Restrict violation: 7 ERROR: update or delete on table x violates RESTRICT', 23001));
 
     expect(ForeignKeyViolation::is($foreign))->toBeTrue()
+        ->and(ForeignKeyViolation::is($restrict))->toBeTrue()
         ->and(ForeignKeyViolation::is($notNull))->toBeFalse();
+});
+
+test('guard turns only a foreign key refusal into a record-in-use error and rethrows the rest', function () {
+    expect(ForeignKeyViolation::guard(fn () => 'deleted'))->toBe('deleted');
+
+    $foreign = new QueryException('testing', 'delete from x', [], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed', 23000));
+
+    expect(fn () => ForeignKeyViolation::guard(fn () => throw $foreign))
+        ->toThrow(RecordInUseException::class, __('tardis::bread.delete_in_use'));
+
+    $other = new QueryException('testing', 'delete from x', [], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 19 NOT NULL constraint failed: x.y', 23000));
+
+    try {
+        ForeignKeyViolation::guard(fn () => throw $other);
+        $this->fail('The non-foreign-key error was swallowed.');
+    } catch (QueryException $e) {
+        expect($e)->toBe($other);
+    }
 });
