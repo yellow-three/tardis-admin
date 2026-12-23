@@ -195,7 +195,7 @@
                                         <input
                                             type="search"
                                             wire:model.live.debounce.400ms="columnSearch.{{ $fieldName }}"
-                                            class="input input-xs mt-1 w-full font-normal"
+                                            class="input input-xs mt-1 block w-full min-w-[200px] font-normal"
                                             placeholder="{{ __('tardis::bread.filter') }}"
                                             aria-label="{{ __('tardis::bread.filter') }}: {{ $field['label'] ?? ucfirst($fieldName) }}"
                                             autocomplete="off"

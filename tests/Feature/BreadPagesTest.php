@@ -436,3 +436,32 @@ test('the edit form stores a replacement upload and persists its path', function
 
     File::deleteDirectory($path);
 });
+
+test('the column filter sits on its own line with a usable minimum width', function () {
+    Schema::create('bread_page_posts', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->timestamps();
+    });
+
+    BreadPageTestModel::create(['title' => 'Filterable row']);
+
+    $path = sys_get_temp_dir().'/tardis-filter-css-'.uniqid();
+    app()->instance(JsonBreadSource::class, new JsonBreadSource($path));
+    (new JsonBreadSource($path))->save([
+        'slug' => 'filter-posts',
+        'model' => BreadPageTestModel::class,
+        'name' => 'Post',
+        'name_plural' => 'Posts',
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title', 'browse' => true, 'searchable' => true],
+        ],
+    ]);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'filter-posts'])->html();
+
+    expect($html)->toContain('wire:model.live.debounce.400ms="columnSearch.title"')
+        ->and($html)->toContain('class="input input-xs mt-1 block w-full min-w-[200px] font-normal"');
+
+    File::deleteDirectory($path);
+});
