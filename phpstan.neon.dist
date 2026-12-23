@@ -19,6 +19,8 @@ parameters:
         - identifier: trait.unused
           path: src/Bread/Livewire/ReadsBreadDefinition.php
         - identifier: trait.unused
+          path: src/Bread/Livewire/ManagesBreadForm.php
+        - identifier: trait.unused
           path: src/Bread/Livewire/SavesListViews.php
         - identifier: trait.unused
           path: src/Bread/Livewire/EditsFieldOptions.php
