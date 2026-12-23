@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
-use Illuminate\Http\UploadedFile;
 use Tardis\Formfields\Formfield;
-use Tardis\Media\SvgSanitizer;
+use Tardis\Formfields\Types\Concerns\StoresUploadedFile;
 
 class FileField extends Formfield
 {
+    use StoresUploadedFile;
+
     protected array $configurable = ['mimes', 'max_size' => 'maxSize', 'disk', 'directory'];
 
     public array $mimes = [];
@@ -46,17 +47,6 @@ class FileField extends Formfield
         $this->directory = $directory;
 
         return $this;
-    }
-
-    public function transform(mixed $value): mixed
-    {
-        if ($value instanceof UploadedFile) {
-            SvgSanitizer::sanitizeUpload($value);
-
-            return $value->store($this->directory, $this->disk);
-        }
-
-        return $value;
     }
 
     public static function supportsTranslation(): bool

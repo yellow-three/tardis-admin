@@ -4,6 +4,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Tardis\Auth\Abilities;
 use Tardis\Auth\BreadAuthorization;
+use Tardis\Media\MediaBreadcrumbs;
 use Tardis\Media\MediaManager;
 
 new class extends Component
@@ -200,19 +201,7 @@ new class extends Component
     {
         $this->authorizeBrowse();
 
-        $parts = $this->currentPath ? explode('/', $this->currentPath) : [];
-        $breadcrumbs = [['label' => 'Home', 'path' => '']];
-
-        $current = '';
-        foreach ($parts as $part) {
-            if ($part === '') {
-                continue;
-            }
-            $current = $current ? $current.'/'.$part : $part;
-            $breadcrumbs[] = ['label' => $part, 'path' => $current];
-        }
-
-        return $breadcrumbs;
+        return MediaBreadcrumbs::forPath($this->currentPath);
     }
 
     public function formatSize(int $bytes): string
