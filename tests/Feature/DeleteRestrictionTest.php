@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -77,7 +76,7 @@ beforeEach(function () {
         $table->foreign('soft_parent_id')->references('id')->on('restrict_soft_parents')->restrictOnDelete();
     });
 
-    DB::statement('PRAGMA foreign_keys = ON');
+    Schema::enableForeignKeyConstraints();
 
     $this->path = sys_get_temp_dir().'/tardis-restrict-'.uniqid();
     config()->set('tardis.bread.path', $this->path);
