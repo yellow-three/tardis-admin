@@ -54,7 +54,7 @@ final class ReorderColumn
             return false;
         }
 
-        $type = app(SchemaState::class)->columnType($model->getTable(), $column);
+        $type = app(SchemaState::class)->columnType($model->getTable(), $column, $model->getConnectionName());
 
         return $type !== null && self::isNumericType($type);
     }

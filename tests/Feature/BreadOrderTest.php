@@ -43,6 +43,17 @@ class OrderedSlideCategory extends Model
     protected $guarded = [];
 }
 
+class SecondarySlide extends Model
+{
+    protected $connection = 'secondary';
+
+    protected $table = 'secondary_slides';
+
+    public $timestamps = false;
+
+    protected $guarded = [];
+}
+
 beforeEach(function () {
     Schema::create('ordered_slides', function (Blueprint $table) {
         $table->id();
@@ -169,6 +180,34 @@ test('the list still sorts by id when id is the order column', function () {
     $ids = (new BreadQuery($definition))->build()->pluck('id')->all();
 
     expect($ids)->toBe(OrderedSlide::query()->live()->orderBy('id', 'desc')->pluck('id')->all());
+});
+
+test('a model on another connection keeps its order page and button', function () {
+    config()->set('database.connections.secondary', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+    Schema::connection('secondary')->create('secondary_slides', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->integer('position')->default(0);
+    });
+    SecondarySlide::create(['title' => 'Only', 'position' => 1]);
+
+    orderedSlidesBread([
+        'model' => SecondarySlide::class,
+        'order_column' => 'position',
+        'scope' => null,
+        'fields' => [['name' => 'title', 'type' => 'text']],
+    ]);
+
+    expect(app(BreadManager::class)->find('slides')->canReorder())->toBeTrue();
+
+    reloadAdminRoutes();
+
+    Livewire::test('tardis::pages.bread.index', ['slug' => 'slides'])
+        ->assertSee(route('tardis.bread.order', ['slug' => 'slides']), false);
+
+    $rows = Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->instance()->rows();
+
+    expect(array_column($rows, 'label'))->toBe(['Only']);
 });
 
 test('the order route does not swallow a record called order, and is linked from the list', function () {
