@@ -44,7 +44,7 @@ trait ManagesColumnDefinitions
         'bigInteger' => ['bigint', 'int8'],
         'text' => ['text'],
         'longText' => ['longtext'],
-        'boolean' => ['boolean', 'bool'],
+        'boolean' => ['boolean', 'bool', 'tinyint'],
         'date' => ['date'],
         'dateTime' => ['datetime'],
         'timestamp' => ['timestamp'],
@@ -394,36 +394,53 @@ trait ManagesColumnDefinitions
     protected function guessColumnType(string $name): string
     {
         foreach ($this->columns as $column) {
-            if ($column['name'] === $name) {
-                $type = strtolower((string) $column['type']);
+            if ($column['name'] !== $name) {
+                continue;
+            }
 
-                if (str_contains($type, 'int')) {
-                    return str_contains($type, 'big') ? 'bigInteger' : 'integer';
-                }
-                if (str_starts_with($type, 'varchar')) {
-                    return 'string';
-                }
-                if (str_contains($type, 'text')) {
-                    return 'text';
-                }
-                if (str_contains($type, 'bool')) {
-                    return 'boolean';
-                }
-                if (str_contains($type, 'date')) {
-                    return str_contains($type, 'time') ? 'dateTime' : 'date';
-                }
-                if (str_contains($type, 'time')) {
-                    return 'time';
-                }
-                if (str_contains($type, 'float') || str_contains($type, 'double')) {
-                    return 'float';
-                }
-                if (str_contains($type, 'decimal') || str_contains($type, 'numeric')) {
-                    return 'decimal';
-                }
-                if (str_contains($type, 'json')) {
-                    return 'json';
-                }
+            $type = strtolower(trim((string) $column['type']));
+
+            if (str_contains($type, 'bool') || preg_match('/^tinyint\s*\(\s*1\s*\)/', $type) === 1) {
+                return 'boolean';
+            }
+            if (str_starts_with($type, 'timestamp')) {
+                return 'timestamp';
+            }
+            if (str_contains($type, 'datetime')) {
+                return 'dateTime';
+            }
+            if (str_starts_with($type, 'date')) {
+                return 'date';
+            }
+            if (str_starts_with($type, 'time')) {
+                return 'time';
+            }
+            if (str_contains($type, 'longtext')) {
+                return 'longText';
+            }
+            if (str_contains($type, 'text')) {
+                return 'text';
+            }
+            if (str_contains($type, 'uuid')) {
+                return 'uuid';
+            }
+            if (str_contains($type, 'bigint') || str_contains($type, 'int8')) {
+                return 'bigInteger';
+            }
+            if (preg_match('/\bint(eger)?[0-9]*\b/', $type) === 1 || str_contains($type, 'int')) {
+                return 'integer';
+            }
+            if (str_starts_with($type, 'varchar') || str_starts_with($type, 'char') || str_starts_with($type, 'enum')) {
+                return 'string';
+            }
+            if (str_contains($type, 'float') || str_contains($type, 'double') || str_contains($type, 'real')) {
+                return 'float';
+            }
+            if (str_contains($type, 'decimal') || str_contains($type, 'numeric')) {
+                return 'decimal';
+            }
+            if (str_contains($type, 'json')) {
+                return 'json';
             }
         }
 
