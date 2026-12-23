@@ -27,6 +27,16 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- BREAD list actions now follow BreadAuthorization with the record passed to per-record policies: New is hidden without `add`, Edit and inline editing without `edit`, View without `read`, and the read page stops offering history restore without edit (no extra query per row).
+- The BREAD column filter sits on its own line under the header label with a usable minimum width instead of covering the next column title.
+- Remaining English fallbacks in views (BREAD list description, theme preview, media/database types, settings toggle) now come from `lang/` in every locale, and the hardcoded-text test also catches string literals after `??`.
+- BREAD list, create, edit and view tabs and top bars show the resource's resolved name (for example Products, Create Product, Edit Product, Product) instead of the generic BREAD/Create/Edit/View titles.
+- The settings header actions wrap on a 390px phone and the BREAD builder's slug hint wraps instead of making the page wider.
+- Ctrl+S on the settings page shows the success toast only when the save succeeded and otherwise shows the validation error.
+- Chart widgets skip crowded x-axis labels when their estimated text width exceeds the step, always keeping the newest label; hover titles still include every label.
+- The database editor shows a `timestamp` column as timestamp, maps char/enum/small and medium ints/uuid/tinyint(1) appropriately, keeps untouched saves unchanged and preserves the type when only renaming or changing nullability of an exact type.
+- `tardis:doctor` reports an unconfigured `auth:<guard>` in `tardis.api.middleware` when the API is enabled, telling you to install Sanctum or change the middleware list.
+- Global search reports exceptions from a broken BREAD to the log while still showing the other results.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
 - The Roles page edit button had a broken `wire:click` expression, so the edit dialog never opened and role permissions could not be changed from the panel (broken since 1.0.0); a new test checks every view's Livewire/Alpine expressions for unbalanced brackets.
