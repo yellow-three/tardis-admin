@@ -170,6 +170,8 @@
                 @php($fields = $this->layoutFields ?? $this->visibleFields)
                 @php($inlineFields = $this->inlineFields)
                 @php($formfields = $this->formfields)
+                @php($actions = $this->actions())
+                @php($adminPrefix = $this->adminPrefix())
                 <table class="table table-zebra">
                     <thead>
                         <tr>
@@ -278,13 +280,13 @@
                                     <div class="flex justify-end gap-2">
                                         @unless (method_exists($row, 'trashed') && $row->trashed())
                                             @if ($mayReadRow)
-                                                <a href="{{ url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
                                             @endif
                                             @if ($mayEditRow)
-                                                <a href="{{ url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
                                             @endif
                                         @endunless
-                                        @foreach ($this->actions() as $action)
+                                        @foreach ($actions as $action)
                                             @if ($action->appliesTo($row))
                                                 <button type="button" wire:click="runAction(@js($action->name()), @js($row->getKey()))" {!! $action->getConfirmMessage() ? 'wire:confirm="'.e($action->getConfirmMessage()).'"' : '' !!} class="btn btn-ghost btn-xs {{ $action->tone === 'error' ? 'text-error' : '' }}">{{ $action->getTitle() }}</button>
                                             @endif

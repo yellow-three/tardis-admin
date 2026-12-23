@@ -23,6 +23,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 
 ### Changed
 - Fewer database queries per panel request (table checks read once per request, the Users page no longer queries per row, BREAD list reads its computed fields once) and the reserved-slug warning is logged once a day instead of on every request.
+- BREAD list relation labels and CSV/XLSX exports resolve related records once per page or chunk instead of once per row (one query per relation, per related class for a morphTo), respecting the related BREAD's browse ability, scope, owner restriction and soft deletes; `tardis:doctor` and the System page read the table list once per report.
 
 ### Deprecated
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).

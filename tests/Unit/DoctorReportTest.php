@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tardis\Bread\BreadManager;
 use Tardis\Diagnostics\CheckResult;
 use Tardis\Diagnostics\DoctorReport;
+use Tardis\Support\SchemaState;
 
 beforeEach(function () {
     File::ensureDirectoryExists(storage_path('framework'));
@@ -143,4 +145,17 @@ test('the API auth check passes for configured guards and reports every unknown 
 
     expect($check->isFailure())->toBeTrue()
         ->and($check->message)->toContain('missing-guard');
+});
+
+test('a report does not run the same table check query twice', function () {
+    $this->artisan('migrate', ['--force' => true])->assertSuccessful();
+
+    app(SchemaState::class)->forget();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    DoctorReport::run();
+
+    expect(tableListQueries(DB::getQueryLog()))->toHaveCount(1);
 });
