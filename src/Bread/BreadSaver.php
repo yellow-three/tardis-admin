@@ -138,7 +138,7 @@ class BreadSaver
         $fields = $this->formfields->fields($fieldDefinitions);
         $data = [];
         $relations = [];
-        $model = new $modelClass;
+        $model = $existing ?? new $modelClass;
 
         foreach ($fields as $field) {
             $value = $form[$field->name] ?? $field->default;
@@ -161,8 +161,13 @@ class BreadSaver
                 : $field->store($value);
 
             // A text column with no JSON cast would otherwise hand an array to
-            // the query binding; encode it here with readable UTF-8.
-            if (is_array($value) && ! $model->hasCast($field->name)) {
+            // the query binding; encode it here with readable UTF-8. A mutator
+            // owns the column's encoding and must receive the array unchanged.
+            if (is_array($value)
+                && ! $model->hasCast($field->name)
+                && ! $model->hasSetMutator($field->name)
+                && ! $model->hasAttributeSetMutator($field->name)
+            ) {
                 $value = json_encode($value, self::JSON_FLAGS) ?: null;
             }
 

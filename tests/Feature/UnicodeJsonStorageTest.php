@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,22 @@ class UnicodeTimestampedPost extends Model
     protected $guarded = [];
 
     protected $casts = ['body' => 'array'];
+}
+
+class UnicodeMutatedPost extends Model
+{
+    protected $table = 'unicode_mutated_posts';
+
+    protected $guarded = [];
+
+    public $timestamps = false;
+
+    protected function body(): Attribute
+    {
+        return Attribute::make(
+            set: fn (array $value): string => 'MUT:'.implode('|', $value),
+        );
+    }
 }
 
 function unicodeFields(): array
@@ -93,6 +110,20 @@ beforeEach(function () {
             ['name' => 'title', 'type' => 'text'],
             ['name' => 'body', 'type' => 'text', 'translatable' => true, 'locales' => ['tr']],
         ],
+    ]);
+
+    Schema::create('unicode_mutated_posts', function (Blueprint $t) {
+        $t->id();
+        $t->string('title');
+        $t->text('body')->nullable();
+    });
+
+    $source->save([
+        'slug' => 'mutated-posts',
+        'model' => UnicodeMutatedPost::class,
+        'name' => 'Mutated Post',
+        'name_plural' => 'Mutated Posts',
+        'fields' => unicodeFields(),
     ]);
 });
 
@@ -167,4 +198,16 @@ test('an old escaped value with different spacing is not dirty when saved untouc
     expect($changes)->not->toHaveKey('body')
         ->and(DB::table('unicode_timestamped_posts')->where('id', $id)->value('updated_at'))
         ->toBe('2026-01-01 00:00:00');
+});
+
+test('a column with a set mutator receives the array instead of being JSON-encoded first', function () {
+    Livewire::test('tardis::pages.bread.create', ['slug' => 'mutated-posts'])
+        ->set('form.title', 'Mutation')
+        ->set('form.body.en', 'Hello')
+        ->set('form.body.tr', 'Merhaba')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(DB::table('unicode_mutated_posts')->where('title', 'Mutation')->value('body'))
+        ->toBe('MUT:Hello|Merhaba');
 });
