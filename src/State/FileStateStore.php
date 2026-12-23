@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tardis\State;
 
 use Symfony\Component\Finder\Finder;
+use Tardis\Support\Directory;
 use Tardis\Support\FileSignature;
 use Tardis\Support\JsonFile;
 
@@ -23,9 +24,7 @@ class FileStateStore implements StateStore
     {
         $dir = dirname($path);
 
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        Directory::ensure($dir);
 
         // Inside the same directory, so the rename is atomic.
         $tmp = tempnam($dir, '.'.basename($path).'-');

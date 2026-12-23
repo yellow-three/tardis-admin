@@ -30,6 +30,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- Requests that arrive together on a fresh install no longer fail with "mkdir(): File exists" while the storage folders are created.
 - The BREAD builder shows Browse/Read/Edit/Add ticked for a field whose definition leaves them out; they were on but looked off. Menu dividers are a thin line again and the hidden skip link no longer shows its edge.
 - Folder names in the media library's grid are readable on light themes, and the search boxes of Media and Settings show their icon.
 - The once-per-request table check looks only at the connection's own database; on a MySQL server shared with another Tardis application it took that application's tables for its own and the panel failed when a migration had not run yet. It also respects the connection's table prefix.
