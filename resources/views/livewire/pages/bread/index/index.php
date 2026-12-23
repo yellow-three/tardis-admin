@@ -349,6 +349,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         return url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$this->slug.'/create');
     }
 
+    #[Computed]
+    public function canAdd(): bool
+    {
+        return app(\Tardis\Auth\BreadAuthorization::class)->allows('add', $this->slug);
+    }
+
     protected function findRecord(int|string $id): Model
     {
         $model = $this->bread['model'] ?? null;
