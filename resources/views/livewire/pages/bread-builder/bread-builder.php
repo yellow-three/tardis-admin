@@ -311,7 +311,6 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             ],
         ]);
 
-        $bread->disableUnusableReorder();
         $repo->save($bread);
 
         session()->flash('message', __('tardis::builder.saved'));

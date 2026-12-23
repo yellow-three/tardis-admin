@@ -73,14 +73,6 @@ class BreadDefinition
         return $this->reorderable ??= ReorderColumn::usable($this);
     }
 
-    /** Clear an order column that cannot be reordered (used by the builder on save). */
-    public function disableUnusableReorder(): void
-    {
-        if ($this->orderColumn !== null && $this->orderColumn !== '' && ! $this->canReorder()) {
-            $this->orderColumn = null;
-        }
-    }
-
     /**
      * The singular label for the active locale.
      *
