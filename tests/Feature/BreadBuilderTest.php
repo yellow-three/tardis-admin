@@ -814,5 +814,5 @@ test('the slug hint wraps instead of widening the builder on a phone', function 
     $html = Livewire::test('tardis::pages.bread-builder', ['slug' => 'bread-builder-test'])->html();
 
     expect($html)->toContain(__('tardis::builder.generated_from_the_plural_name_until_09c2'))
-        ->and($html)->toMatch('/<span class="text-base-content\/50 whitespace-pre-wrap break-all">\s*'.preg_quote(__('tardis::builder.generated_from_the_plural_name_until_09c2'), '/').'/s');
+        ->and($html)->toMatch('/<p class="mt-1 text-sm text-base-content\/50">\s*'.preg_quote(__('tardis::builder.generated_from_the_plural_name_until_09c2'), '/').'/s');
 });

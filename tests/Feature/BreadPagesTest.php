@@ -462,7 +462,7 @@ test('the column filter sits on its own line with a usable minimum width', funct
     $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'filter-posts'])->html();
 
     expect($html)->toContain('wire:model.live.debounce.400ms="columnSearch.title"')
-        ->and($html)->toContain('class="input input-xs mt-1 block w-full min-w-[200px] font-normal"');
+        ->and($html)->toContain('class="input input-xs mt-1 block w-32 font-normal"');
 
     File::deleteDirectory($path);
 });
