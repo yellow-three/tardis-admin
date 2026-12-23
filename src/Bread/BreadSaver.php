@@ -19,6 +19,9 @@ use Throwable;
  */
 class BreadSaver
 {
+    /** Readable UTF-8 JSON for text columns Tardis encodes itself. */
+    private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+
     public function __construct(protected FormfieldManager $formfields) {}
 
     /**
@@ -39,7 +42,10 @@ class BreadSaver
         // with half its relations. Only the database writes are wrapped:
         // uploads were already moved to disk while the values were transformed.
         $created = DB::transaction(function () use ($modelClass, $data, $relations) {
-            $model = $modelClass::create($data);
+            $model = new $modelClass;
+            $this->prepareJsonCasts($model, $data);
+            $model->fill($data);
+            $model->save();
 
             foreach ($relations as [$field, $value]) {
                 $field->stored($value, $model);
@@ -67,6 +73,7 @@ class BreadSaver
         $data = $this->withOwner($slug, $data, creating: false);
 
         DB::transaction(function () use ($record, $data, $relations) {
+            $this->prepareJsonCasts($record, $data);
             $record->update($data);
 
             foreach ($relations as [$field, $value]) {
@@ -138,7 +145,7 @@ class BreadSaver
         $model = $existing ?? new $modelClass;
         $casts = method_exists($model, 'getCasts') ? $model->getCasts() : [];
         $schema ??= $this->schemaColumns($modelClass);
-        [$data, $relations] = $this->transformValues($fields, $form, $context, $existing, $casts);
+        [$data, $relations] = $this->transformValues($fields, $form, $context, $existing, $casts, $model);
 
         // A field left blank must not be written as NULL when the table refuses
         // nulls: the statement would die on SQLSTATE 23000 and the user would
@@ -160,9 +167,10 @@ class BreadSaver
      * @param  array<int, Formfield>  $fields
      * @param  array<string, mixed>  $form
      * @param  array<string, mixed>  $casts
+     * @param  Model  $model  the record, or an empty instance on create
      * @return array{0: array<string, mixed>, 1: array<int, array{0: Formfield, 1: mixed}>}
      */
-    protected function transformValues(array $fields, array $form, string $context, ?Model $existing, array $casts): array
+    protected function transformValues(array $fields, array $form, string $context, ?Model $existing, array $casts, Model $model): array
     {
         $data = [];
         $relations = [];
@@ -185,12 +193,42 @@ class BreadSaver
             // The write lifecycle: create runs store(), update runs update()
             // with the value being replaced, so a type can react to a change
             // (re-hash a rotated password, re-encode a replaced file path).
-            $data[$field->name] = $context === 'update' && $existing !== null
+            $value = $context === 'update' && $existing !== null
                 ? $field->update($value, $existing->getAttribute($field->name))
                 : $field->store($value);
+
+            // A text column with no JSON cast would otherwise hand an array to
+            // the query binding; encode it here with readable UTF-8. A mutator
+            // owns the column's encoding and must receive the array unchanged.
+            if (is_array($value)
+                && ! $model->hasCast($field->name)
+                && ! $model->hasSetMutator($field->name)
+                && ! $model->hasAttributeSetMutator($field->name)
+            ) {
+                $value = json_encode($value, self::JSON_FLAGS) ?: null;
+            }
+
+            $data[$field->name] = $value;
         }
 
         return [$data, $relations];
+    }
+
+    /**
+     * Use Eloquent's json:unicode cast for plain array/json columns so the
+     * stored JSON keeps Turkish characters searchable while Laravel's own
+     * decoded comparison keeps untouched saves clean. json:unicode is left
+     * alone; other casts are untouched.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    protected function prepareJsonCasts(Model $model, array $data): void
+    {
+        foreach ($data as $column => $value) {
+            if (is_array($value) && $model->hasCast($column, ['array', 'json'])) {
+                $model->mergeCasts([$column => 'json:unicode']);
+            }
+        }
     }
 
     /**

@@ -322,6 +322,8 @@ class BreadQuery
         } elseif ($this->bread->orderColumn) {
             $query->orderBy($this->bread->orderColumn, $this->bread->orderDirection === 'desc' ? 'desc' : 'asc');
             $this->orderByKey($query, $this->bread->orderDirection === 'desc' ? 'desc' : 'asc');
+        } else {
+            $this->orderByKey($query, 'asc');
         }
 
         return $query;

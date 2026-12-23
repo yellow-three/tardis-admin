@@ -7,10 +7,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Tardis\Auth\Abilities;
 use Tardis\Bread\BreadManager;
+use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Formfields\FormfieldManager;
 use Tardis\Formfields\Types\SelectMultipleField;
+use Tardis\Import\Voyager\BreadMapper;
 use Tardis\Import\Voyager\FieldMapper;
 use Tardis\Import\Voyager\PermissionMapper;
 use Tardis\Menu\SiteMenuStore;
@@ -25,6 +28,15 @@ class VoyagerImportPost extends Model
 class VoyagerImportCategory extends Model
 {
     protected $table = 'categories';
+}
+
+class VoyagerImportOrderedPost extends Model
+{
+    protected $table = 'voyager_order_posts';
+
+    protected $guarded = [];
+
+    public $timestamps = false;
 }
 
 class VoyagerImportSelection extends Model
@@ -268,4 +280,41 @@ test('a relationship Voyager cannot express is reported, not guessed', function 
 
 test('an unknown part is refused', function () {
     $this->artisan('tardis:import:voyager', ['--only' => ['pages']])->assertFailed();
+});
+
+test('the Voyager import keeps the order column and direction it was given, and only hides the order page', function () {
+    Schema::create('voyager_order_posts', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->timestamp('created_at')->nullable();
+    });
+
+    VoyagerImportOrderedPost::create(['title' => 'Oldest', 'created_at' => '2026-03-01 00:00:00']);
+    VoyagerImportOrderedPost::create(['title' => 'Newest', 'created_at' => '2026-01-01 00:00:00']);
+
+    $mapper = new BreadMapper;
+    $rows = [
+        ['data_type_id' => 1, 'field' => 'title', 'type' => 'text', 'display_name' => 'Title', 'details' => null, 'order' => 1],
+    ];
+
+    foreach ([['created_at', ['Oldest', 'Newest']], ['id', ['Newest', 'Oldest']]] as $index => [$column, $order]) {
+        $slug = 'voyager-ordered-'.$index;
+        $mapped = $mapper->map([
+            'slug' => $slug,
+            'model_name' => VoyagerImportOrderedPost::class,
+            'display_name_singular' => 'Post',
+            'display_name_plural' => 'Posts',
+            'details' => ['order_column' => $column, 'order_direction' => 'desc'],
+        ], $rows);
+
+        expect($mapped['order_column'])->toBe($column)
+            ->and($mapped['order_direction'])->toBe('desc');
+
+        app(JsonBreadSource::class)->save($mapped);
+        reloadAdminRoutes();
+
+        Livewire::test('tardis::pages.bread.index', ['slug' => $slug])
+            ->assertSeeInOrder($order)
+            ->assertDontSee(route('tardis.bread.order', ['slug' => $slug]), false);
+    }
 });

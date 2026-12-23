@@ -10,7 +10,7 @@
         :description="$bread['description'] ?? 'Browse records for this resource.'"
     >
         <x-slot:action>
-            @if (! empty($bread['order_column']) && app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug))
+            @if ($this->canReorder() && app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug))
                 <a href="{{ route('tardis.bread.order', ['slug' => $slug]) }}" wire:navigate class="btn btn-ghost">
                     <x-tardis::icon name="bars-3" class="w-4 h-4" />
                     {{ __('tardis::bread.order') }}
@@ -40,6 +40,10 @@
             </a>
         </x-slot:action>
     </x-tardis::page-header>
+
+    @if (session('error'))
+        <div class="alert alert-error mb-4 text-sm" role="alert"><span>{{ session('error') }}</span></div>
+    @endif
 
     <div class="card bg-base-100 mb-6 border border-base-300">
         <div class="card-body">

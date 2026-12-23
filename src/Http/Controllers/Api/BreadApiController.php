@@ -17,6 +17,7 @@ use Tardis\Bread\BreadQuery;
 use Tardis\Bread\BreadSaver;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\MissingColumnsException;
+use Tardis\Bread\RecordInUseException;
 
 /**
  * A JSON API generated from the BREAD definitions (tardis.api). It answers
@@ -146,7 +147,11 @@ class BreadApiController
             return response()->json(['message' => __('tardis::api.not_applicable')], 409);
         }
 
-        $action->handle($record, $slug);
+        try {
+            $action->handle($record, $slug);
+        } catch (RecordInUseException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
 
         return response()->json(null, 204);
     }
