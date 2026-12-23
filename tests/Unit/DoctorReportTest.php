@@ -123,11 +123,5 @@ test('a report does not run the same table check query twice', function () {
 
     DoctorReport::run();
 
-    $tableChecks = collect(DB::getQueryLog())
-        ->filter(fn (array $query) => str_contains($query['query'], 'pragma_table_list')
-            || (str_contains($query['query'], 'sqlite_master') && str_contains($query['query'], 'exists'))
-            || str_contains($query['query'], 'information_schema.tables'))
-        ->count();
-
-    expect($tableChecks)->toBe(1);
+    expect(tableListQueries(DB::getQueryLog()))->toHaveCount(1);
 });

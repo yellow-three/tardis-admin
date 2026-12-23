@@ -41,11 +41,5 @@ test('rendering the system page runs the table check query once', function () {
 
     Livewire::test('tardis::pages.system')->assertOk();
 
-    $tableChecks = collect(DB::getQueryLog())
-        ->filter(fn (array $query) => str_contains($query['query'], 'pragma_table_list')
-            || (str_contains($query['query'], 'sqlite_master') && str_contains($query['query'], 'exists'))
-            || str_contains($query['query'], 'information_schema.tables'))
-        ->count();
-
-    expect($tableChecks)->toBe(1);
+    expect(tableListQueries(DB::getQueryLog()))->toHaveCount(1);
 });
