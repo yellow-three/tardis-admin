@@ -30,6 +30,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- The once-per-request table check looks only at the connection's own database; on a MySQL server shared with another Tardis application it took that application's tables for its own and the panel failed when a migration had not run yet. It also respects the connection's table prefix.
 - BREAD field detection now reads casts and database column types (integers, decimals, booleans, enums with options, dates/times, text areas, JSON, enums and BackedEnum casts) and derives required fields from the schema; `tardis:make:bread` shares the rule and no longer maps `image` to `file`. Relationship discovery no longer runs zero-argument model methods with side effects.
 - `tardis:make:bread` and builder detection pick the first label column as search key, mark it searchable and enable soft delete for models using SoftDeletes.
 - The BREAD list honours the builder's Browse layout map: `visible: false` hides columns (also from eager loads and exports), fields added later use their own browse flag, hidden-ability fields stay hidden and field order applies.
