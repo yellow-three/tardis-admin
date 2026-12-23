@@ -10,6 +10,12 @@ php artisan tardis:install --email=you@example.com --demo
 
 gives you a panel with sample content to look around in.
 
+![The list of a BREAD: search, filters, export and per-record actions](docs/images/bread-list.png)
+
+| Build the screens | Edit a record |
+|---|---|
+| ![The BREAD builder: field types, visibility and validation](docs/images/bread-builder.png) | ![The edit form with a relation picker](docs/images/bread-edit.png) |
+
 ## Requirements
 
 - PHP 8.3+
