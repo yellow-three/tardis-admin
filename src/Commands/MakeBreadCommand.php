@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tardis\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadManager;
@@ -41,7 +40,8 @@ class MakeBreadCommand extends Command
             ?: Str::plural(Str::snake(class_basename($model)));
 
         $analysis = ModelReflector::analyze($model);
-        $fields = $this->buildFields($model, $analysis['table'] ?? null);
+        $fields = $this->normalizeFields(ModelReflector::getFields($model));
+        $searchKey = ModelReflector::defaultSearchKey(array_keys($fields));
 
         $definition = BreadDefinition::fromArray([
             'slug' => $slug,
@@ -52,7 +52,7 @@ class MakeBreadCommand extends Command
             'soft_delete' => $analysis['softDelete'] ?? false,
             'order_column' => 'id',
             'order_direction' => 'asc',
-            'search_key' => 'id',
+            'search_key' => $searchKey,
         ]);
 
         app(BreadManager::class)->save($definition);
@@ -75,53 +75,18 @@ class MakeBreadCommand extends Command
     }
 
     /**
-     * Build a fields array from the model fillable list and DB schema.
+     * Map reflector-only/legacy names onto supported registered field types.
      *
-     * The type returned by the model reflector is normalised to a supported
-     * registered field type, and nullability from Schema::getColumns drives the
-     * required flag.
-     */
-    protected function buildFields(string $model, ?string $table): array
-    {
-        $fields = ModelReflector::getFields($model);
-
-        if ($table === null || $table === '') {
-            return $this->normalizeFields($fields);
-        }
-
-        $columns = Schema::getColumns($table);
-
-        if ($columns === []) {
-            return $this->normalizeFields($fields);
-        }
-
-        $nullability = collect($columns)
-            ->mapWithKeys(fn (array $column) => [
-                $column['name'] => $column['nullable'] ?? true,
-            ]);
-
-        foreach ($fields as $name => $field) {
-            if ($nullability->has($name)) {
-                $fields[$name]['required'] = ! $nullability[$name];
-            }
-        }
-
-        return $this->normalizeFields($fields);
-    }
-
-    /**
-     * Map reflector-only types (image, email) onto the supported registered
-     * field types so the resulting config always validates.
+     * @param  array<string, array<string, mixed>>  $fields
+     * @return array<string, array<string, mixed>>
      */
     protected function normalizeFields(array $fields): array
     {
-        $normalised = [
-            'image' => 'file',
-            'email' => 'text',
-        ];
+        $formfields = app(\Tardis\Formfields\FormfieldManager::class);
 
         foreach ($fields as $name => $field) {
-            $field['type'] = $normalised[$field['type'] ?? 'text'] ?? $field['type'] ?? 'text';
+            $type = (string) ($field['type'] ?? 'text');
+            $field['type'] = $formfields->normalize($type);
             $fields[$name] = $field;
         }
 

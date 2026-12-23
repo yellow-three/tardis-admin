@@ -797,3 +797,22 @@ test('builder keeps validation_messages on a field through save', function () {
         'max' => ['en' => 'Too long.', 'tr' => 'Çok uzun.'],
     ]);
 });
+
+class BreadBuilderSoftModel extends Model
+{
+    use \Illuminate\Database\Eloquent\SoftDeletes;
+
+    protected $table = 'bread_builder_test';
+
+    protected $fillable = ['name', 'email'];
+}
+
+test('detectFields picks the first label column as search key, marks it searchable and enables soft delete', function () {
+    Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderSoftModel::class)
+        ->call('detectFields')
+        ->assertSet('searchKey', 'name')
+        ->assertSet('softDelete', true)
+        ->assertSet('fieldConfig.name.searchable', true)
+        ->assertSet('browseColumns.name.searchable', true);
+});

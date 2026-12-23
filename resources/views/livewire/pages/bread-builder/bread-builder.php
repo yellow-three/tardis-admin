@@ -229,6 +229,14 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         $this->slugTouched = false;
         $this->syncSlug();
 
+        $this->searchKey = ModelReflector::defaultSearchKey(array_keys($this->fieldConfig));
+        if ($this->modelHasSoftDeletes) {
+            $this->softDelete = true;
+        }
+        if (isset($this->fieldConfig[$this->searchKey])) {
+            $this->fieldConfig[$this->searchKey]['searchable'] = true;
+        }
+
         $this->fieldOrder = array_keys($this->fieldConfig);
         $this->readLayout = [];
         $this->browseColumns = [];
@@ -680,7 +688,7 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             $this->fieldOrder[] = $key;
         }
 
-        $this->hydrateLayoutDefaults();
+        $this->hydrateLayoutDefaults($key);
     }
 
     public function hasRelationField(string $relation): bool
@@ -773,27 +781,44 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
      * Fill in any layout entries the user has not visited yet, so a BREAD
      * saved straight from step 1 still carries a complete layout.
      */
-    protected function hydrateLayoutDefaults(): void
+    protected function hydrateLayoutDefaults(?string $appendField = null): void
     {
-        $searchable = $this->searchKey !== '' ? [$this->searchKey => true] : [];
+        $visibleKeys = $this->orderedFieldKeys();
 
-        foreach ($this->fieldConfig as $key => $field) {
-            $this->browseColumns[$key] ??= [
-                'visible' => (bool) ($field['browse'] ?? true),
-                'sortable' => false,
-                'searchable' => $searchable[$key] ?? false,
-            ];
-        }
-
-        if ($this->readLayout === []) {
-            $this->readLayout = array_values(array_filter(
-                array_keys($this->fieldConfig),
-                fn ($key) => (bool) ($this->fieldConfig[$key]['read'] ?? true)
-            ));
+        if ($appendField !== null
+            && isset($this->fieldConfig[$appendField])
+            && ($this->fieldConfig[$appendField]['read'] ?? true)
+            && ! in_array($appendField, $this->readLayout, true)) {
+            $this->readLayout[] = $appendField;
         }
 
         if ($this->fieldOrder === []) {
             $this->fieldOrder = array_keys($this->fieldConfig);
+            $visibleKeys = $this->fieldOrder;
         }
+
+        if ($this->readLayout === []) {
+            $this->readLayout = array_values(array_filter(
+                $visibleKeys,
+                fn ($key) => (bool) ($this->fieldConfig[$key]['read'] ?? true)
+            ));
+        }
+
+        $browse = [];
+        foreach ($visibleKeys as $key) {
+            $defaultSearchable = $key === $this->searchKey || (bool) ($this->fieldConfig[$key]['searchable'] ?? false);
+            $existing = $this->browseColumns[$key] ?? null;
+            $entry = is_array($existing) ? $existing : [
+                'visible' => (bool) ($this->fieldConfig[$key]['browse'] ?? true),
+                'sortable' => true,
+                'searchable' => $defaultSearchable,
+            ];
+            $entry['visible'] = (bool) ($entry['visible'] ?? ($this->fieldConfig[$key]['browse'] ?? true));
+            $entry['sortable'] = (bool) ($entry['sortable'] ?? true);
+            $entry['searchable'] = (bool) ($entry['searchable'] ?? $defaultSearchable);
+            $browse[$key] = $entry;
+        }
+
+        $this->browseColumns = $browse;
     }
 };
