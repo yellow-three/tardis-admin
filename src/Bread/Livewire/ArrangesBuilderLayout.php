@@ -22,6 +22,11 @@ trait ArrangesBuilderLayout
         $fields = [];
 
         foreach ($this->fieldConfig as $key => $field) {
+            // A flag a definition leaves out counts as on; show it ticked.
+            foreach (['browse', 'read', 'edit', 'add'] as $flag) {
+                $field[$flag] ??= true;
+            }
+
             $fields[(string) ($field['name'] ?? $key)] = $field;
         }
 
