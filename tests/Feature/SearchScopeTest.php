@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
@@ -157,5 +158,5 @@ test('a broken BREAD is reported while the other search results still show', fun
         ->all();
 
     expect($titles)->toContain('Moon landing (public)');
-    Exceptions::assertReported(fn (\Illuminate\Database\QueryException $e) => str_contains($e->getMessage(), 'search_missing_articles'));
+    Exceptions::assertReported(fn (QueryException $e) => str_contains($e->getMessage(), 'search_missing_articles'));
 });

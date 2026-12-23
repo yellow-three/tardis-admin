@@ -352,7 +352,7 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
     #[Computed]
     public function canAdd(): bool
     {
-        return app(\Tardis\Auth\BreadAuthorization::class)->allows('add', $this->slug);
+        return app(BreadAuthorization::class)->allows('add', $this->slug);
     }
 
     public function render()

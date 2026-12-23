@@ -135,7 +135,7 @@ test('guessColumnType maps raw column types to the editor types and keeps them o
     }
 
     Schema::dropIfExists('column_kinds');
-    DB::statement("create table column_kinds (
+    DB::statement('create table column_kinds (
         id integer primary key autoincrement,
         ts timestamp null,
         flag tinyint(1) not null default 0,
@@ -144,7 +144,7 @@ test('guessColumnType maps raw column types to the editor types and keeps them o
         status enum null,
         sm smallint null,
         md mediumint null
-    )");
+    )');
 
     $component = Livewire::test('tardis::pages.database.edit', ['table' => 'column_kinds']);
     $types = array_column($component->get('editColumns'), 'type', 'name');
@@ -180,7 +180,7 @@ test('renaming or changing nullability of a known raw type keeps the raw type', 
     }
 
     Schema::dropIfExists('column_kinds');
-    DB::statement("create table column_kinds (
+    DB::statement('create table column_kinds (
         id integer primary key autoincrement,
         ts timestamp null,
         flag tinyint(1) not null default 0,
@@ -189,7 +189,7 @@ test('renaming or changing nullability of a known raw type keeps the raw type', 
         status enum null,
         sm smallint null,
         md mediumint null
-    )");
+    )');
 
     $component = Livewire::test('tardis::pages.database.edit', ['table' => 'column_kinds']);
     $index = array_search($column, array_column($component->get('editColumns'), 'name'), true);

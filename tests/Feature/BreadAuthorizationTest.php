@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Exceptions\PublicPropertyNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -612,7 +613,7 @@ test('inline editing controls are hidden without the edit ability', function () 
 
     expect($html)->not->toContain('data-inline-field');
 
-    \Illuminate\Support\Facades\File::deleteDirectory($dir);
+    File::deleteDirectory($dir);
 });
 
 test('a browse-only role does not get the read page revert controls', function () {

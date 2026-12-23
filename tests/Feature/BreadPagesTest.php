@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -466,7 +467,7 @@ test('the column filter sits on its own line with a usable minimum width', funct
     File::deleteDirectory($path);
 });
 
-class BreadTitleTestUser extends \Illuminate\Foundation\Auth\User
+class BreadTitleTestUser extends User
 {
     protected $table = 'users';
 
