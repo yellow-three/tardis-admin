@@ -1,20 +1,8 @@
 <div>
-    @if ($readOnly)
-        <div class="alert alert-warning mb-4" role="status">
-            <x-tardis::icon name="lock-closed" class="w-5 h-5" />
-            <span>{{ __('tardis::database.read_only_notice') }}</span>
-        </div>
-    @endif
-
-    @php
-        $migrationNotice = $readOnly ? null : $this->migrationNotice();
-    @endphp
-    @if ($migrationNotice)
-        <div class="alert alert-info mb-4" role="status">
-            <x-tardis::icon name="document-text" class="w-5 h-5" />
-            <span>{{ $migrationNotice }}</span>
-        </div>
-    @endif
+    @include('tardis::partials.database-notice', [
+        'readOnly' => $readOnly,
+        'migrationNotice' => $readOnly ? null : $this->migrationNotice(),
+    ])
 
     <x-tardis::page-header :title="__('tardis::database.create_table')" :description="__('tardis::database.define_a_new_database_table_and_6500')" />
 
@@ -77,25 +65,11 @@
                         <tbody>
                             @foreach ($newTableColumns as $index => $column)
                                 <tr wire:key="new-column-{{ $index }}">
-                                    <td>
-                                        <input type="text" wire:model="newTableColumns.{{ $index }}.name" class="input input-xs" placeholder="{{ __('tardis::database.name') }}" />
-                                    </td>
-                                    <td>
-                                        <select wire:model="newTableColumns.{{ $index }}.type" class="select select-xs">
-                                            @foreach ($this->columnTypes() as $columnType)
-                                                <option value="{{ $columnType }}">{{ $columnType }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" wire:model="newTableColumns.{{ $index }}.length" class="input input-xs" placeholder="255" />
-                                    </td>
-                                    <td>
-                                        <input type="text" wire:model="newTableColumns.{{ $index }}.default" class="input input-xs" placeholder="{{ __('tardis::database.null_2') }}" />
-                                    </td>
-                                    <td>
-                                        <input type="checkbox" wire:model="newTableColumns.{{ $index }}.nullable" class="toggle toggle-xs toggle-primary" />
-                                    </td>
+                                    @include('tardis::partials.database-column-fields', [
+                                        'model' => 'newTableColumns',
+                                        'index' => $index,
+                                        'columnTypes' => $this->columnTypes(),
+                                    ])
                                     <td>
                                         <input type="checkbox" wire:model="newTableColumns.{{ $index }}.primary" class="toggle toggle-xs toggle-primary" />
                                     </td>
