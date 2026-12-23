@@ -98,16 +98,21 @@ final class ReorderColumn
 
             $relation = $field['relation'] ?? $field['name'] ?? null;
 
-            if (is_string($relation) && $relation !== '' && method_exists($model, $relation)) {
-                try {
-                    $related = $model->{$relation}();
-                } catch (\Throwable) {
-                    continue;
-                }
+            if (! is_string($relation) || $relation === '' || ! method_exists($model, $relation)) {
+                continue;
+            }
 
-                if ($related instanceof BelongsTo && $related->getForeignKeyName() === $column) {
-                    return true;
-                }
+            // A relation method that needs arguments (or is not a BelongsTo)
+            // cannot tell which column it writes; anything else it throws is a
+            // real error and must not be hidden.
+            if ((new \ReflectionMethod($model, $relation))->getNumberOfRequiredParameters() > 0) {
+                continue;
+            }
+
+            $related = $model->{$relation}();
+
+            if ($related instanceof BelongsTo && $related->getForeignKeyName() === $column) {
+                return true;
             }
         }
 

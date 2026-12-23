@@ -32,6 +32,21 @@ class OrderedSlide extends Model
     {
         return $this->belongsTo(OrderedSlideCategory::class, 'category_id');
     }
+
+    public function categoryWithType(string $type): BelongsTo
+    {
+        return $this->belongsTo(OrderedSlideCategory::class, 'category_id');
+    }
+
+    public function categoryLabel(): string
+    {
+        return 'category';
+    }
+
+    public function brokenCategory(): BelongsTo
+    {
+        throw new RuntimeException('broken relation');
+    }
 }
 
 class OrderedSlideCategory extends Model
@@ -171,6 +186,39 @@ test('an order column that is a timestamp, a foreign key or not a numeric column
         expect(app(BreadManager::class)->find('slides')->canReorder())->toBeFalse();
         Livewire::test('tardis::pages.bread.order', ['slug' => 'slides'])->assertNotFound();
     }
+});
+
+test('a belongs_to relation that needs parameters or returns another type is skipped', function () {
+    Schema::table('ordered_slides', function (Blueprint $table) {
+        $table->unsignedBigInteger('category_id')->nullable();
+    });
+
+    foreach (['categoryWithType', 'categoryLabel'] as $relation) {
+        orderedSlidesBread([
+            'order_column' => 'category_id',
+            'fields' => [
+                ['name' => 'category', 'type' => 'belongs_to', 'relation' => $relation, 'model' => OrderedSlideCategory::class],
+            ],
+        ]);
+
+        expect(app(BreadManager::class)->find('slides')->canReorder())->toBeTrue();
+    }
+});
+
+test('a belongs_to relation method that throws is not swallowed', function () {
+    Schema::table('ordered_slides', function (Blueprint $table) {
+        $table->unsignedBigInteger('category_id')->nullable();
+    });
+
+    orderedSlidesBread([
+        'order_column' => 'category_id',
+        'fields' => [
+            ['name' => 'category', 'type' => 'belongs_to', 'relation' => 'brokenCategory', 'model' => OrderedSlideCategory::class],
+        ],
+    ]);
+
+    expect(fn () => app(BreadManager::class)->find('slides')->canReorder())
+        ->toThrow(RuntimeException::class, 'broken relation');
 });
 
 test('the list still sorts by id when id is the order column', function () {
