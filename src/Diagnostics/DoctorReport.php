@@ -46,6 +46,7 @@ final class DoctorReport
             self::guard('Authorization plugin', self::checkAuthorization(...)),
             self::guard('Themes', self::checkThemes(...)),
             self::guard('Plugins', self::checkPlugins(...)),
+            self::guard('API auth', self::checkApiAuth(...)),
             self::guard('BREAD definitions', self::checkBread(...)),
         ];
 
@@ -347,6 +348,54 @@ final class DoctorReport
         }
 
         return CheckResult::ok('Plugins', $enabled->count().' plugin(s) enabled and resolvable.');
+    }
+
+    /**
+     * The JSON API middleware names the guard that signs requests in. With
+     * TARDIS_API=true and the shipped auth:sanctum default, an install without
+     * laravel/sanctum answers every API call with a 500 "Auth guard [sanctum]
+     * is not defined"; report that before it reaches a client.
+     */
+    private static function checkApiAuth(): CheckResult
+    {
+        if (! config('tardis.api.enabled', false)) {
+            return CheckResult::ok('API auth', 'The JSON API is disabled; its auth guards are not needed.');
+        }
+
+        $configured = array_keys((array) config('auth.guards', []));
+        $missing = [];
+
+        foreach ((array) config('tardis.api.middleware', []) as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+
+            $middleware = trim($middleware);
+
+            if (! str_starts_with($middleware, 'auth:')) {
+                continue;
+            }
+
+            foreach (explode(',', substr($middleware, 5)) as $guard) {
+                $guard = trim($guard);
+
+                if ($guard !== '' && ! in_array($guard, $configured, true)) {
+                    $missing[$guard] = true;
+                }
+            }
+        }
+
+        if ($missing !== []) {
+            $names = implode(', ', array_keys($missing));
+
+            return CheckResult::fail(
+                'API auth',
+                "The JSON API is enabled but its auth guard(s) [{$names}] are not configured in auth.guards.",
+                'Install Sanctum (laravel/sanctum) or change tardis.api.middleware to a configured guard.',
+            );
+        }
+
+        return CheckResult::ok('API auth', 'The API auth middleware uses configured guards.');
     }
 
     private static function checkBread(): CheckResult
