@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tardis\Bread\BreadManager;
+use Tardis\Bread\BreadQuery;
 use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Formfields\FormfieldManager;
+use Tardis\Formfields\Types\TextField;
 
 class BreadBuilderTestModel extends Model
 {
@@ -799,6 +802,69 @@ test('builder keeps validation_messages on a field through save', function () {
     ]);
 });
 
+class BreadBuilderSoftModel extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'bread_builder_test';
+
+    protected $fillable = ['name', 'email'];
+}
+
+test('detectFields picks the first label column as search key, marks it searchable and enables soft delete', function () {
+    Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderSoftModel::class)
+        ->call('detectFields')
+        ->assertSet('searchKey', 'name')
+        ->assertSet('softDelete', true)
+        ->assertSet('fieldConfig.name.searchable', true)
+        ->assertSet('browseColumns.name.searchable', true);
+});
+
+test('builder field type groups include image and every registered field type', function () {
+    $groups = Livewire::test('tardis::pages.bread-builder')->instance()->fieldGroups();
+    $offered = array_merge(...array_values($groups));
+    $registered = array_keys(app(FormfieldManager::class)->types());
+
+    expect($offered)->toContain('image')
+        ->and(array_values(array_diff($registered, $offered)))->toBe([])
+        ->and(array_values(array_diff($offered, $registered)))->toBe([]);
+});
+
+test('a plugin registered field type is offered under the Other group', function () {
+    app(FormfieldManager::class)->registerType('plugin_widget', TextField::class);
+
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields');
+
+    $groups = $component->instance()->fieldGroups();
+
+    expect($groups)->toHaveKey(__('tardis::builder.groups.other'))
+        ->and($groups[__('tardis::builder.groups.other')])->toContain('plugin_widget')
+        ->and($component->html())->toContain('value="plugin_widget"');
+});
+
+test('builder hardcoded labels come from the translation files', function () {
+    app()->setLocale('tr');
+
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields');
+
+    expect($component->html())->toContain(__('tardis::builder.flag_on', ['flag' => 'B']))
+        ->and($component->html())->not->toContain('B on');
+
+    $component->call('goToStep', 1);
+    expect($component->html())->toContain(__('tardis::builder.yes'))
+        ->toContain(__('tardis::builder.no'));
+
+    $component->call('goToStep', 3)->set('slug', 'fresh-unique-slug');
+    expect($component->html())->toContain(__('tardis::builder.slug_status.available'))
+        ->toContain(__('tardis::builder.none'))
+        ->not->toContain('>Available<');
+});
+
 test('the slug hint wraps instead of widening the builder on a phone', function () {
     $source = new JsonBreadSource($this->breadPath);
     app()->instance(JsonBreadSource::class, $source);
@@ -859,3 +925,64 @@ test('the builder keeps an order column it cannot reorder by, and only hides the
             ->assertDontSee(route('tardis.bread.order', ['slug' => $slug]), false);
     }
 });
+
+test('invalid extra settings block the save with a visible message', function () {
+    Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields')
+        ->call('openFieldOptions', 'name')
+        ->set('moreSettingsJson', '{broken')
+        ->assertHasErrors('moreSettingsJson')
+        ->call('save')
+        ->assertDispatched('tardis-toast', message: __('tardis::builder.invalid_json_object'), type: 'error')
+        ->assertNoRedirect();
+});
+
+test('an untouched locale map option survives editing another option', function () {
+    Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields')
+        ->set('fieldConfig.name.type', 'select')
+        ->set('fieldConfig.name.options', ['a' => ['en' => 'One', 'tr' => 'Bir']])
+        ->call('openFieldOptions', 'name')
+        ->set('optionsText', 'a:{"en":"One","tr":"Bir"}'."\n".'b:Two')
+        ->assertSet('fieldConfig.name.options', ['a' => ['en' => 'One', 'tr' => 'Bir'], 'b' => 'Two']);
+});
+
+test('saving a definition written with plain lists keeps its fields and columns', function (array $list, array $visible) {
+    config()->set('tardis.bread.path', $this->breadPath);
+    app()->forgetInstance(JsonBreadSource::class);
+    app(JsonBreadSource::class)->save([
+        'slug' => 'plain-lists',
+        'model' => BreadBuilderTestModel::class,
+        'name' => 'Plain List',
+        'name_plural' => 'Plain Lists',
+        'fields' => [
+            ['name' => 'name', 'type' => 'text', 'label' => 'Name'],
+            ['name' => 'email', 'type' => 'text', 'label' => 'Email'],
+        ],
+        'layout' => ['list' => $list],
+    ]);
+
+    $columns = fn (): array => array_column((new BreadQuery(app(BreadManager::class)->find('plain-lists')))->browseColumns(), 'name');
+
+    expect($columns())->toBe($visible);
+
+    Livewire::test('tardis::pages.bread-builder', ['slug' => 'plain-lists'])
+        ->assertSet('fieldOrder', ['name', 'email'])
+        ->assertSet('fieldConfig.email.browse', true)
+        ->assertSet('fieldConfig.email.add', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    app()->forgetInstance(BreadManager::class);
+
+    expect($columns())->toBe($visible)
+        ->and(array_keys(app(BreadManager::class)->find('plain-lists')->fields))->toBe(['name', 'email']);
+})->with([
+    'no layout' => [[], ['name', 'email']],
+    'column names' => [['email'], ['email']],
+    'named entries' => [[['name' => 'email', 'sortable' => true]], ['email']],
+    'an accessor column' => [['name', ['name' => 'summary', 'label' => 'Summary', 'accessor' => 'summary']], ['name', 'summary']],
+    'positions saved by an older builder' => [[['visible' => true, 'sortable' => false], ['visible' => true, 'sortable' => false]], ['name', 'email']],
+]);

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -11,6 +12,7 @@ use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadLayoutResolver;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
 use Tardis\Bread\RecordHistory;
+use Tardis\Bread\RelationCell;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
 
@@ -78,6 +80,22 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
             $record->toArray(),
             array_flip([$record->getKeyName(), ...array_filter(array_column($this->fields, 'name'))]),
         );
+    }
+
+    /** The loaded record model, for relation cells that need the relation. */
+    #[Computed]
+    public function recordModel(): Model
+    {
+        return $this->definition()->query()->findOrFail($this->id);
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array{items: array<int, array{label: string, url: ?string}>, more: int}
+     */
+    public function relationCell(Model $row, array $field): array
+    {
+        return RelationCell::make($row, $field);
     }
 
     /**

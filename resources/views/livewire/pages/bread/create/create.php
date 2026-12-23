@@ -264,8 +264,9 @@ new #[Title('tardis::shell.titles.create')] #[Layout('tardis::layouts.admin')] c
         }
 
         $fields = array_values(array_filter($this->bread['fields'] ?? [], fn (array $field) => (bool) ($field['add'] ?? true)));
+        $fields = app(BreadLayoutResolver::class)->filter($fields, $this->slug, 'add');
 
-        return app(BreadLayoutResolver::class)->filter($fields, $this->slug, 'add');
+        return BreadDefinition::orderFieldsByLayout($fields, (array) ($this->bread['layout']['field_order'] ?? []));
     }
 
     protected function validationRules(): array

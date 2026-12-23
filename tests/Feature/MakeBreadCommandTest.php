@@ -81,6 +81,78 @@ test('make-bread provisions the five BREAD permissions for the new resource', fu
         ->toBe(['add articles', 'browse articles', 'delete articles', 'edit articles', 'read articles']);
 });
 
+class MakeBreadNamedModel extends Model
+{
+    protected $table = 'make_bread_named';
+
+    protected $guarded = [];
+
+    protected $fillable = ['name', 'status', 'avatar', 'draft_code'];
+
+    protected $casts = ['draft_code' => 'string'];
+}
+
+test('make-bread picks the first label column as search_key instead of id', function () {
+    Schema::dropIfExists('make_bread_named');
+    Schema::create('make_bread_named', function ($table) {
+        $table->id();
+        $table->string('name');
+        $table->string('status')->default('draft');
+        $table->string('avatar')->nullable();
+        $table->string('draft_code')->nullable();
+    });
+
+    $this->artisan('tardis:make:bread', ['model' => MakeBreadNamedModel::class, 'slug' => 'named'])
+        ->assertSuccessful();
+
+    $definition = app(JsonBreadSource::class)->find('named');
+
+    expect($definition->searchKey)->toBe('name');
+
+    Schema::dropIfExists('make_bread_named');
+});
+
+test('make-bread does not mark a NOT NULL column with a default as required', function () {
+    Schema::dropIfExists('make_bread_named');
+    Schema::create('make_bread_named', function ($table) {
+        $table->id();
+        $table->string('name');
+        $table->string('status')->default('draft');
+        $table->string('avatar')->nullable();
+        $table->string('draft_code')->nullable();
+    });
+
+    $this->artisan('tardis:make:bread', ['model' => MakeBreadNamedModel::class, 'slug' => 'named'])
+        ->assertSuccessful();
+
+    $fields = collect(app(JsonBreadSource::class)->find('named')->toArray()['fields'])->keyBy('name');
+
+    expect($fields['name']['required'])->toBeTrue()
+        ->and($fields['status']['required'])->toBeFalse();
+
+    Schema::dropIfExists('make_bread_named');
+});
+
+test('make-bread keeps the registered image type instead of mapping it to file', function () {
+    Schema::dropIfExists('make_bread_named');
+    Schema::create('make_bread_named', function ($table) {
+        $table->id();
+        $table->string('name');
+        $table->string('status')->default('draft');
+        $table->string('avatar')->nullable();
+        $table->string('draft_code')->nullable();
+    });
+
+    $this->artisan('tardis:make:bread', ['model' => MakeBreadNamedModel::class, 'slug' => 'named'])
+        ->assertSuccessful();
+
+    $fields = collect(app(JsonBreadSource::class)->find('named')->toArray()['fields'])->keyBy('name');
+
+    expect($fields['avatar']['type'])->toBe('image');
+
+    Schema::dropIfExists('make_bread_named');
+});
+
 test('make-bread uses a real position column and writes no order column when there is none', function () {
     Schema::dropIfExists('make_bread_positioned_items');
     Schema::create('make_bread_positioned_items', function ($table) {

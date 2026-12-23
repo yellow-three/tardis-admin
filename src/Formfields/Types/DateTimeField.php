@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tardis\Formfields\Types;
 
 use DateTimeInterface;
+use Illuminate\Support\Carbon;
 use Tardis\Formfields\Concerns\ParsesDates;
 use Tardis\Formfields\Formfield;
 
@@ -64,5 +65,17 @@ class DateTimeField extends Formfield
         return [
             'withTime' => $this->withTime,
         ];
+    }
+
+    public function browse(mixed $value): mixed
+    {
+        return $this->formatTemporal($value, fn (DateTimeInterface $date): string => Carbon::instance($date)
+            ->setTimezone((string) config('app.timezone', 'UTC'))
+            ->format($this->withTime ? 'Y-m-d H:i' : 'Y-m-d'));
+    }
+
+    public function read(mixed $value): mixed
+    {
+        return $this->browse($value);
     }
 }

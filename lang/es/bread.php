@@ -127,5 +127,8 @@ return [
         'too_many' => 'Puede guardar como máximo 20 vistas por lista.',
     ],
     'export_xlsx' => 'Exportar Excel',
+    'other_fields' => 'Otros',
+    'yes' => 'Sí',
+    'no' => 'No',
     'browse_records_for_this_resource' => 'Explora los registros de este recurso.',
 ];

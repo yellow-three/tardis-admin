@@ -20,3 +20,7 @@ parameters:
           path: src/Bread/Livewire/ReadsBreadDefinition.php
         - identifier: trait.unused
           path: src/Bread/Livewire/SavesListViews.php
+        - identifier: trait.unused
+          path: src/Bread/Livewire/EditsFieldOptions.php
+        - identifier: trait.unused
+          path: src/Bread/Livewire/ArrangesBuilderLayout.php

@@ -27,6 +27,16 @@ class TimeField extends Formfield
         return 'tardis::formfields.time';
     }
 
+    public function browse(mixed $value): mixed
+    {
+        return $this->formatTemporal($value, static fn (DateTimeInterface $date): string => $date->format('H:i'));
+    }
+
+    public function read(mixed $value): mixed
+    {
+        return $this->browse($value);
+    }
+
     public function add(mixed $value): mixed
     {
         return $this->edit($value);

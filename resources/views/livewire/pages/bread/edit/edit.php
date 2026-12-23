@@ -271,8 +271,9 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
         }
 
         $fields = array_values(array_filter($this->bread['fields'] ?? [], fn (array $field) => (bool) ($field['edit'] ?? true)));
+        $fields = app(BreadLayoutResolver::class)->filter($fields, $this->slug, 'edit');
 
-        return app(BreadLayoutResolver::class)->filter($fields, $this->slug, 'edit');
+        return BreadDefinition::orderFieldsByLayout($fields, (array) ($this->bread['layout']['field_order'] ?? []));
     }
 
     /**

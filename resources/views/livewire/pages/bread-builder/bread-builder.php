@@ -9,14 +9,19 @@ use Tardis\Bread\BreadManager;
 use Tardis\Bread\Builder\BuilderLabels;
 use Tardis\Bread\Builder\BuilderReview;
 use Tardis\Bread\Builder\DefinitionGuard;
+use Tardis\Bread\Builder\FieldTypeGroups;
 use Tardis\Bread\Builder\RelationFieldFactory;
 use Tardis\Bread\DefinitionHealth;
+use Tardis\Bread\Livewire\ArrangesBuilderLayout;
+use Tardis\Bread\Livewire\EditsFieldOptions;
 use Tardis\Bread\ModelReflector;
 use Tardis\Bread\ReservedSlugs;
 use Tardis\Formfields\FormfieldManager;
 
 new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.admin')] class extends Component
 {
+    use ArrangesBuilderLayout, EditsFieldOptions;
+
     public int $step = 1;
 
     public string $slug = '';
@@ -78,11 +83,6 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
      * field name. Persisted as `layout['legends']`.
      */
     public array $layoutLegends = [];
-
-    /**
-     * Field name whose options are shown in the slide-in drawer.
-     */
-    public ?string $drawerField = null;
 
     /**
      * User-defined display order for the step 2 field table.
@@ -184,12 +184,10 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
                 $this->orderDirection = $bread->orderDirection ?? 'asc';
                 $this->orderDisplayColumn = $bread->orderDisplayColumn;
                 $this->softDelete = $bread->softDelete;
-                $this->browseColumns = $bread->layout['browse'] ?? $bread->layout['list'] ?? [];
+                $this->loadLayout($bread->layout);
                 $this->editTabs = $bread->layout['edit'] ?? [];
-                $this->readLayout = $bread->layout['read'] ?? $bread->layout['view'] ?? [];
                 $this->listLayout = $bread->layout['list'] ?? $bread->layout['browse'] ?? [];
                 $this->viewLayout = $bread->layout['view'] ?? $bread->layout['read'] ?? [];
-                $this->fieldOrder = $bread->layout['field_order'] ?? [];
                 $this->layoutWidths = $bread->layout['widths'] ?? [];
                 $this->layoutLegends = $bread->layout['legends'] ?? [];
                 $this->components = $bread->components;
@@ -229,6 +227,14 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         $this->slugTouched = false;
         $this->syncSlug();
 
+        $this->searchKey = ModelReflector::defaultSearchKey(array_keys($this->fieldConfig));
+        if ($this->modelHasSoftDeletes) {
+            $this->softDelete = true;
+        }
+        if (isset($this->fieldConfig[$this->searchKey])) {
+            $this->fieldConfig[$this->searchKey]['searchable'] = true;
+        }
+
         $this->fieldOrder = array_keys($this->fieldConfig);
         $this->readLayout = [];
         $this->browseColumns = [];
@@ -254,6 +260,13 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
 
     public function save(): void
     {
+        if ($this->getErrorBag()->has('moreSettingsJson')) {
+            // The drawer that shows the error may be closed by now.
+            $this->dispatch('tardis-toast', message: $this->getErrorBag()->first('moreSettingsJson'), type: 'error');
+
+            return;
+        }
+
         $this->validate([
             'slug' => 'required|regex:/^[a-z0-9-]+$/',
             'name' => 'required|string|max:255',
@@ -301,10 +314,10 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             'scope' => $this->scope,
             'layout' => [
                 'browse' => $this->browseColumns,
-                'list' => $this->listLayout ?: $this->browseColumns,
+                'list' => $this->browseColumns,
                 'edit' => $this->editTabs,
                 'read' => $this->readLayout,
-                'view' => $this->viewLayout ?: $this->readLayout,
+                'view' => $this->readLayout,
                 'field_order' => $this->fieldOrder,
                 'widths' => $this->pruneLayoutMap($this->layoutWidths),
                 'legends' => $this->pruneLayoutMap($this->layoutLegends),
@@ -315,6 +328,12 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
 
         session()->flash('message', __('tardis::builder.saved'));
         $this->redirect(route('tardis.builder.index'), navigate: true);
+    }
+
+    /** @return array<string, list<string>> */
+    public function fieldGroups(): array
+    {
+        return FieldTypeGroups::for($this->fieldConfig);
     }
 
     public function getModelOptions(): array
@@ -565,82 +584,6 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
     // Read layout
     // ---------------------------------------------------------------------
 
-    public function toggleReadField(string $key): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $layout = array_values(array_filter(
-            $this->readLayout,
-            fn ($name) => $name !== $key
-        ));
-
-        if (in_array($key, $this->readLayout, true)) {
-            $this->readLayout = $layout;
-
-            return;
-        }
-
-        $layout[] = $key;
-        $this->readLayout = $layout;
-    }
-
-    public function moveReadField(string $key, int $delta): void
-    {
-        $layout = array_values($this->readLayout);
-        $index = array_search($key, $layout, true);
-
-        if ($index === false) {
-            return;
-        }
-
-        $target = $index + $delta;
-
-        if ($target < 0 || $target >= count($layout)) {
-            return;
-        }
-
-        [$layout[$index], $layout[$target]] = [$layout[$target], $layout[$index]];
-
-        $this->readLayout = $layout;
-    }
-
-    public function setFieldWidth(string $key, int $span): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $this->layoutWidths[$key] = max(1, min(6, $span));
-    }
-
-    public function openFieldOptions(string $key): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $this->drawerField = $key;
-        $this->dispatch('toggle-slide-in', open: true);
-    }
-
-    /**
-     * Drop layout-map entries whose field no longer exists, so stale keys
-     * never survive a save after fields were re-detected.
-     *
-     * @param  array<string, mixed>  $map
-     * @return array<string, mixed>
-     */
-    protected function pruneLayoutMap(array $map): array
-    {
-        return array_filter(
-            $map,
-            fn ($value, $key) => isset($this->fieldConfig[$key]) && $value !== '' && $value !== null,
-            ARRAY_FILTER_USE_BOTH
-        );
-    }
-
     // ---------------------------------------------------------------------
     // Icon picker
     // ---------------------------------------------------------------------
@@ -680,7 +623,7 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             $this->fieldOrder[] = $key;
         }
 
-        $this->hydrateLayoutDefaults();
+        $this->hydrateLayoutDefaults($key);
     }
 
     public function hasRelationField(string $relation): bool
@@ -767,33 +710,5 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         $this->modelTable = (string) ($analysis['table'] ?? '');
         $this->modelHasSoftDeletes = (bool) ($analysis['softDelete'] ?? false);
         $this->modelHasTimestamps = (bool) ($analysis['timestamps'] ?? true);
-    }
-
-    /**
-     * Fill in any layout entries the user has not visited yet, so a BREAD
-     * saved straight from step 1 still carries a complete layout.
-     */
-    protected function hydrateLayoutDefaults(): void
-    {
-        $searchable = $this->searchKey !== '' ? [$this->searchKey => true] : [];
-
-        foreach ($this->fieldConfig as $key => $field) {
-            $this->browseColumns[$key] ??= [
-                'visible' => (bool) ($field['browse'] ?? true),
-                'sortable' => false,
-                'searchable' => $searchable[$key] ?? false,
-            ];
-        }
-
-        if ($this->readLayout === []) {
-            $this->readLayout = array_values(array_filter(
-                array_keys($this->fieldConfig),
-                fn ($key) => (bool) ($this->fieldConfig[$key]['read'] ?? true)
-            ));
-        }
-
-        if ($this->fieldOrder === []) {
-            $this->fieldOrder = array_keys($this->fieldConfig);
-        }
     }
 };

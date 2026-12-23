@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
+use Tardis\Formfields\Concerns\DisplaysBoolean;
 use Tardis\Formfields\Formfield;
 
 class ToggleField extends Formfield
 {
+    use DisplaysBoolean;
+
     public function transform(mixed $value): mixed
     {
         return (bool) $value;
@@ -26,5 +29,15 @@ class ToggleField extends Formfield
     public function render(): string
     {
         return 'tardis::formfields.toggle';
+    }
+
+    public function browse(mixed $value): mixed
+    {
+        return $this->yesNo($value);
+    }
+
+    public function read(mixed $value): mixed
+    {
+        return $this->browse($value);
     }
 }

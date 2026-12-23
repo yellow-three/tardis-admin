@@ -48,7 +48,7 @@
 
         <div class="flex flex-wrap gap-2">
             <div class="relative">
-                <x-tardis::icon name="magnifying-glass" class="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
+                <x-tardis::icon name="magnifying-glass" class="w-4 h-4 absolute z-10 pointer-events-none start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
                 <input type="text" wire:model.live.debounce.300ms="search" class="input input-sm ps-10 w-64" placeholder="{{ __('tardis::settings.search_settings') }}" />
             </div>
             <button wire:click="$set('showAddGroupModal', true)" class="btn btn-outline btn-sm gap-2">

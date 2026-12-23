@@ -18,6 +18,7 @@ use Tardis\Bread\ActivityLogger;
 use Tardis\Contracts\Plugins\Features\Filter\FilterMedia;
 use Tardis\Models\Media;
 use Tardis\Plugins\PluginManager;
+use Tardis\Support\Directory;
 use Tardis\Support\ModelResolver;
 
 class MediaManager
@@ -319,9 +320,7 @@ class MediaManager
         $zip = new \ZipArchive;
         $zipPath = storage_path('app/temp/'.$filename);
 
-        if (! is_dir(dirname($zipPath))) {
-            mkdir(dirname($zipPath), 0755, true);
-        }
+        Directory::ensure(dirname($zipPath));
 
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('Could not create ZIP archive');

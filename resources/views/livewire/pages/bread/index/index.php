@@ -35,6 +35,7 @@ use Tardis\Bread\Livewire\SavesListViews;
 use Tardis\Bread\MissingColumnsException;
 use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\RelatedRecords;
+use Tardis\Bread\RelationCell;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
 
@@ -247,32 +248,13 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
     #[Computed]
     public function layoutFields(): array
     {
-        $layout = $this->bread['layout'] ?? [];
-        $listLayout = $layout['list'] ?? $layout['browse'] ?? [];
-
-        if (! empty($listLayout) && is_array($listLayout)) {
-            $result = [];
-            foreach ($listLayout as $item) {
-                if (is_string($item)) {
-                    $field = collect($this->visibleFields)->first(fn ($f) => ($f['name'] ?? null) === $item);
-                    if ($field) {
-                        $result[] = $field;
-                    }
-                } elseif (is_array($item) && isset($item['name'])) {
-                    $field = collect($this->visibleFields)->first(fn ($f) => ($f['name'] ?? null) === $item['name']);
-                    if ($field) {
-                        $result[] = array_merge($field, $item);
-                    } else {
-                        $result[] = $item;
-                    }
-                }
-            }
-            if (! empty($result)) {
-                return app(BreadLayoutResolver::class)->filter($result, $this->slug, 'list');
-            }
+        if (empty($this->bread)) {
+            return [];
         }
 
-        return app(BreadLayoutResolver::class)->filter($this->visibleFields, $this->slug, 'list');
+        $columns = $this->query()->browseColumns();
+
+        return app(BreadLayoutResolver::class)->filter($columns, $this->slug, 'list');
     }
 
     #[Computed]
@@ -329,33 +311,9 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return ['items' => [], 'more' => 0];
         }
 
-        $model = isset($field['model']) ? (string) $field['model'] : null;
-        $map = $this->relationMap($relation, $model);
-        $related = $map[$row] ?? RelatedRecords::visible($row, $relation, $model);
+        $map = $this->relationMap($relation, isset($field['model']) ? (string) $field['model'] : null);
 
-        $limit = max(1, (int) ($field['display_limit'] ?? $field['limit'] ?? 3));
-        $labelColumn = (string) ($field['label_column'] ?? 'name');
-        $linkTo = isset($field['link_to']) && $field['link_to'] !== '' ? (string) $field['link_to'] : null;
-        $prefix = $this->adminPrefix();
-
-        $items = $related->take($limit)->map(function (mixed $item) use ($labelColumn, $linkTo, $prefix): array {
-            $label = data_get($item, $labelColumn);
-            if ($label === null || $label === '') {
-                $label = data_get($item, 'name') ?? data_get($item, 'id') ?? '';
-            }
-
-            return [
-                'label' => (string) $label,
-                'url' => $linkTo !== null && is_object($item) && method_exists($item, 'getKey')
-                    ? url($prefix.'/'.$linkTo.'/'.$item->getKey())
-                    : null,
-            ];
-        })->all();
-
-        return [
-            'items' => $items,
-            'more' => max(0, $related->count() - $limit),
-        ];
+        return RelationCell::make($row, $field, $map[$row] ?? null);
     }
 
     /**
@@ -563,7 +521,7 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         app(BreadAuthorization::class)->authorize('browse', $this->slug);
 
         $xlsx = $format === 'xlsx' && Xlsx::available();
-        $exporter = new CsvExporter(array_values($this->layoutFields ?: $this->visibleFields), $this->formfields);
+        $exporter = new CsvExporter(array_values($this->layoutFields), $this->formfields);
         $filename = $this->slug.'-'.now()->format('Y-m-d-His').($xlsx ? '.xlsx' : '.csv');
 
         app(ActivityLogger::class)->audit('tardis.bread', 'exported', ['slug' => $this->slug, 'format' => $xlsx ? 'xlsx' : 'csv', 'search' => $this->search, 'filters' => array_filter($this->filters)]);

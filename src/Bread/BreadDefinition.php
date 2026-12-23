@@ -403,6 +403,57 @@ class BreadDefinition
         return $this->layout['field_order'] ?? [];
     }
 
+    /**
+     * Order a list of field definitions (or arbitrary entries with a name)
+     * by layout.field_order: unknown names are ignored and entries missing
+     * from the order are appended in their original order.
+     *
+     * @param  array<int|string, array<string, mixed>>  $fields
+     * @param  list<string>|array<int, mixed>  $fieldOrder
+     * @return array<int, array<string, mixed>>
+     */
+    public static function orderFieldsByLayout(array $fields, array $fieldOrder): array
+    {
+        $fields = array_values($fields);
+
+        if ($fieldOrder === []) {
+            return $fields;
+        }
+
+        $byName = [];
+        $nameless = [];
+
+        foreach ($fields as $field) {
+            $name = is_array($field) ? ($field['name'] ?? null) : null;
+
+            if (is_string($name) && $name !== '') {
+                $byName[$name] ??= $field;
+            } else {
+                $nameless[] = $field;
+            }
+        }
+
+        $ordered = [];
+
+        foreach ($fieldOrder as $name) {
+            if (is_string($name) && isset($byName[$name])) {
+                $ordered[] = $byName[$name];
+                unset($byName[$name]);
+            }
+        }
+
+        foreach ($fields as $field) {
+            $name = is_array($field) ? ($field['name'] ?? null) : null;
+
+            if (is_string($name) && isset($byName[$name])) {
+                $ordered[] = $byName[$name];
+                unset($byName[$name]);
+            }
+        }
+
+        return array_values(array_merge($ordered, $nameless));
+    }
+
     public function getField(string $name): ?array
     {
         if (isset($this->fields[$name]) && is_array($this->fields[$name])) {

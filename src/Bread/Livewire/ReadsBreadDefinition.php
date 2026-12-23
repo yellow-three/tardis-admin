@@ -56,9 +56,27 @@ trait ReadsBreadDefinition
         $bread['fields'] = array_values(array_filter((array) ($bread['fields'] ?? []), $visible));
 
         foreach ((array) ($bread['layout'] ?? []) as $key => $entries) {
-            if (is_array($entries) && array_is_list($entries)) {
-                $bread['layout'][$key] = array_values(array_filter($entries, $visible));
+            if (! is_array($entries)) {
+                continue;
             }
+
+            if (array_is_list($entries)) {
+                $bread['layout'][$key] = array_values(array_filter($entries, $visible));
+
+                continue;
+            }
+
+            // Named layout maps (layout.list / layout.browse keyed by field name).
+            foreach ($entries as $name => $entry) {
+                $entryName = is_array($entry) ? ($entry['name'] ?? $name) : $name;
+
+                if (isset($hidden[(string) $name]) || (is_string($entryName) && isset($hidden[$entryName]))
+                    || (is_array($entry) && ! $auth->allowsField($entry))) {
+                    unset($entries[$name]);
+                }
+            }
+
+            $bread['layout'][$key] = $entries;
         }
 
         return $bread;

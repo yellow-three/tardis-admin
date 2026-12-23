@@ -127,5 +127,8 @@ return [
         'too_many' => 'Vous pouvez garder au plus 20 vues par liste.',
     ],
     'export_xlsx' => 'Exporter en Excel',
+    'other_fields' => 'Autre',
+    'yes' => 'Oui',
+    'no' => 'Non',
     'browse_records_for_this_resource' => 'Parcourir les enregistrements de cette ressource.',
 ];

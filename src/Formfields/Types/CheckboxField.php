@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
+use Tardis\Formfields\Concerns\DisplaysBoolean;
+use Tardis\Formfields\Concerns\LabelsOptions;
 use Tardis\Formfields\Formfield;
 
 class CheckboxField extends Formfield
 {
+    use DisplaysBoolean;
+    use LabelsOptions;
+
     protected array $configurable = ['options'];
 
     public array $options = [];
@@ -84,5 +89,19 @@ class CheckboxField extends Formfield
         return [
             'options' => $this->options,
         ];
+    }
+
+    public function browse(mixed $value): mixed
+    {
+        if ($this->options === []) {
+            return $this->yesNo($value);
+        }
+
+        return $this->optionLabels($value);
+    }
+
+    public function read(mixed $value): mixed
+    {
+        return $this->browse($value);
     }
 }

@@ -226,23 +226,7 @@
                                     <td>
                                         @if ($isRelation)
                                             @php($cell = $this->relationCell($row, $field))
-                                            @if ($cell['items'] === [])
-                                                <span class="text-base-content/40">-</span>
-                                            @else
-                                                <span class="inline-flex flex-wrap items-center gap-1">
-                                                    @foreach ($cell['items'] as $item)
-                                                        @if ($item['url'])
-                                                            <a href="{{ $item['url'] }}" class="link link-hover">{{ $item['label'] }}</a>
-                                                        @else
-                                                            {{ $item['label'] }}
-                                                        @endif
-                                                        @unless ($loop->last)<span class="text-base-content/30">,</span>@endunless
-                                                    @endforeach
-                                                    @if ($cell['more'] > 0)
-                                                        <span class="text-base-content/60">+{{ $cell['more'] }} {{ __('tardis::bread.more') }}</span>
-                                                    @endif
-                                                </span>
-                                            @endif
+                                            <x-tardis::relation-cell :cell="$cell" />
                                         @else
                                             @php($value = data_get($row, $field['accessor'] ?? $fieldName))
                                             @if (isset($inlineFields[$fieldName]) && $mayEditRow && empty($field['accessor']))
@@ -264,11 +248,28 @@
                                                     {{ $listCell->text }}
                                                 @endif
                                             @elseif ($browseField = ($formfields[$fieldName] ?? null))
-                                                @php($listCell = \Tardis\Bread\ListCell::make(\Tardis\Formfields\Formfield::text($browseField->browse($value)), $field))
-                                                @if ($listCell->title !== null)
-                                                    <span title="{{ $listCell->title }}">{{ $listCell->text ?? '-' }}</span>
+                                                @if ($browseField instanceof \Tardis\Formfields\Types\ImageField)
+                                                    @if ($imageUrl = $browseField->thumbnailUrlFor($value))
+                                                        <img src="{{ $imageUrl }}" alt="" class="h-8 w-8 rounded-box object-cover border border-base-300" loading="lazy" />
+                                                    @else
+                                                        <span class="text-base-content/40">-</span>
+                                                    @endif
+                                                @elseif ($browseField->type() === 'color')
+                                                    @if (is_string($value) && $value !== '' && \Tardis\Theme\Theme::isSafeColor($value))
+                                                        <span class="inline-flex items-center gap-2">
+                                                            <span class="h-4 w-4 shrink-0 rounded-box border border-base-300" style="background-color: {{ $value }}"></span>
+                                                            <span class="font-mono">{{ $value }}</span>
+                                                        </span>
+                                                    @else
+                                                        {{ \Tardis\Formfields\Formfield::text($value) ?? '-' }}
+                                                    @endif
                                                 @else
-                                                    {{ $listCell->text ?? '-' }}
+                                                    @php($listCell = \Tardis\Bread\ListCell::make(\Tardis\Formfields\Formfield::text($browseField->browse($value)), $field))
+                                                    @if ($listCell->title !== null)
+                                                        <span title="{{ $listCell->title }}">{{ $listCell->text ?? '-' }}</span>
+                                                    @else
+                                                        {{ $listCell->text ?? '-' }}
+                                                    @endif
                                                 @endif
                                             @else
                                                 {{ \Tardis\Formfields\Formfield::text($value) ?? '-' }}

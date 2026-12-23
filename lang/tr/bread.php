@@ -125,5 +125,8 @@ return [
         'too_many' => 'Liste başına en fazla 20 görünüm saklanabilir.',
     ],
     'export_xlsx' => 'Excel dışa aktar',
+    'other_fields' => 'Diğer',
+    'yes' => 'Evet',
+    'no' => 'Hayır',
     'browse_records_for_this_resource' => 'Bu kaynağın kayıtlarına göz atın.',
 ];

@@ -75,6 +75,21 @@ class ImageField extends FileField
         return $storage->url($storage->exists($thumbnail) ? $thumbnail : $path);
     }
 
+    /**
+     * The URL of the first declared thumbnail (or the original image) for a
+     * stored value; null for empty or non-string values.
+     */
+    public function thumbnailUrlFor(mixed $value, ?string $name = null): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $name ??= (string) ($this->thumbnails[0]['name'] ?? 'thumbnail');
+
+        return $this->thumbnailUrl($value, $name);
+    }
+
     protected function process(string $path, string $mimeType): void
     {
         $processor = app(ImageProcessor::class);

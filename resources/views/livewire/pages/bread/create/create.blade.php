@@ -31,9 +31,13 @@
 
     <form wire:submit="save" class="card bg-base-100 border border-base-300">
         <div class="card-body space-y-5">
-            @foreach ($this->formfields as $field)
-                <x-tardis::form-field :field="$field" :active-locale="$activeLocale" :context="['relationOptions' => $this->relationResults[$field->name] ?? [], 'value' => $form[$field->name] ?? null]" />
-            @endforeach
+            <x-tardis::form-tabs
+                :fields="$this->formfields"
+                :tabs="$bread['layout']['edit'] ?? []"
+                :active-locale="$activeLocale"
+                :form="$form"
+                :relation-results="$this->relationResults"
+            />
 
             <div class="card-actions justify-end">
                 <a href="{{ url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$slug) }}" class="btn btn-ghost">{{ __('tardis::bread.cancel') }}</a>

@@ -127,5 +127,8 @@ return [
         'too_many' => 'You can keep at most 20 views per list.',
     ],
     'export_xlsx' => 'Export Excel',
+    'other_fields' => 'Other',
+    'yes' => 'Yes',
+    'no' => 'No',
     'browse_records_for_this_resource' => 'Browse records for this resource.',
 ];

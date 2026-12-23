@@ -1,16 +1,8 @@
 @php
-    $fieldGroups = [
-        __('tardis::builder.groups.text') => ['text', 'textarea', 'rich_text', 'markdown', 'code_editor', 'slug', 'password', 'color', 'hidden'],
-        __('tardis::builder.groups.numbers') => ['number', 'slider', 'coordinates'],
-        __('tardis::builder.groups.choice') => ['select', 'select_multiple', 'radio', 'checkbox', 'toggle', 'tags'],
-        __('tardis::builder.groups.date_time') => ['date', 'datetime', 'time'],
-        __('tardis::builder.groups.file') => ['file', 'media_picker'],
-        __('tardis::builder.groups.structured') => ['repeater', 'simple_array'],
-        __('tardis::builder.groups.relations') => ['belongs_to', 'has_one', 'belongs_to_many', 'has_many'],
-    ];
+    $fieldGroups = $this->fieldGroups();
 
     $slugBadges = [
-        'available' => ['badge-success', 'Available'],
+        'available' => ['badge-success', __('tardis::builder.slug_status.available')],
         'current' => ['badge-info', __('tardis::builder.slug_status.current')],
         'taken' => ['badge-error', __('tardis::builder.slug_status.taken')],
         'invalid' => ['badge-warning', __('tardis::builder.slug_status.invalid')],
@@ -103,11 +95,11 @@
                         </div>
                         <div class="stat py-3">
                             <div class="stat-title text-xs">{{ __('tardis::builder.timestamps') }}</div>
-                            <div class="stat-value text-lg">{{ $modelHasTimestamps ? 'Yes' : 'No' }}</div>
+                            <div class="stat-value text-lg">{{ $modelHasTimestamps ? __('tardis::builder.yes') : __('tardis::builder.no') }}</div>
                         </div>
                         <div class="stat py-3">
                             <div class="stat-title text-xs">{{ __('tardis::builder.soft_deletes') }}</div>
-                            <div class="stat-value text-lg">{{ $modelHasSoftDeletes ? 'Yes' : 'No' }}</div>
+                            <div class="stat-value text-lg">{{ $modelHasSoftDeletes ? __('tardis::builder.yes') : __('tardis::builder.no') }}</div>
                         </div>
                     </div>
                 @endif
@@ -147,7 +139,7 @@
                         <span class="text-xs font-semibold uppercase tracking-wide text-base-content/60">{{ __('tardis::builder.set_all') }}</span>
                         @foreach (['browse' => 'B', 'read' => 'R', 'edit' => 'E', 'add' => 'A'] as $flag => $letter)
                             <button wire:click="toggleAllFields(@js($flag), true)" class="btn btn-xs btn-outline">
-                                {{ $letter }} on
+                                {{ __('tardis::builder.flag_on', ['flag' => $letter]) }}
                             </button>
                             <button wire:click="toggleAllFields(@js($flag), false)" class="btn btn-xs btn-ghost">
                                 {{ __('tardis::builder.all_off', ['flag' => $letter]) }}
@@ -186,8 +178,15 @@
                                             </div>
                                         </td>
                                         <td class="font-medium">
-                                            {{ $field['label'] ?? $key }}
-                                            <span class="block text-xs font-normal text-base-content/50">{{ $key }}</span>
+                                            <div class="flex items-center gap-2">
+                                                <div>
+                                                    {{ $field['label'] ?? $key }}
+                                                    <span class="block text-xs font-normal text-base-content/50">{{ $key }}</span>
+                                                </div>
+                                                <button type="button" wire:click="openFieldOptions(@js($key))" class="btn btn-ghost btn-xs px-1" title="{{ __('tardis::builder.field_options') }}">
+                                                    <x-tardis::icon name="cog-6-tooth" class="w-3 h-3" />
+                                                </button>
+                                            </div>
                                         </td>
                                         <td>
                                             <select wire:model.live="fieldConfig.{{ $key }}.type" class="select select-xs">
@@ -209,7 +208,7 @@
                                                 <div class="flex flex-wrap gap-1">
                                                     @foreach (['required', 'email', 'string', 'integer', 'numeric', 'unique', 'max'] as $rule)
                                                         <label class="cursor-pointer">
-                                                            <input type="checkbox" wire:model.live="fieldConfig.{{ $key }}.validation" value="{{ $rule }}" class="checkbox checkbox-xs" />
+                                                            <input type="checkbox" wire:click="toggleValidationRule(@js($key), @js($rule))" @checked($this->hasValidationRule($key, $rule)) class="checkbox checkbox-xs" />
                                                             <span class="text-[10px]">{{ $rule }}</span>
                                                         </label>
                                                     @endforeach
@@ -320,7 +319,7 @@
                             <div class="flex gap-2">
                                 <div class="flex-1 flex items-center gap-2 input">
                                     <x-tardis::icon :name="$icon ?: 'swatch'" class="w-4 h-4 text-base-content/60" />
-                                    <span class="truncate font-mono text-sm">{{ $icon ?: 'none' }}</span>
+                                    <span class="truncate font-mono text-sm">{{ $icon ?: __('tardis::builder.none') }}</span>
                                 </div>
                                 <button type="button" wire:click="$set('showIconPicker', true)" class="btn btn-outline">
                                     <x-tardis::icon name="swatch" class="w-4 h-4" />
@@ -487,44 +486,7 @@
                     @endif
                 @endif
 
-                <x-tardis::slide-in :title="__('tardis::builder.field_options')">
-                    @if ($drawerField && isset($fieldConfig[$drawerField]))
-                        <div class="space-y-4">
-                            <div>
-                                <label class="label" for="drawer-field-label">{{ __('tardis::builder.field_label') }}</label>
-                                <input id="drawer-field-label" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.label" />
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-legend">{{ __('tardis::builder.section_heading') }}</label>
-                                <input id="drawer-field-legend" type="text" class="input input-bordered w-full" wire:model="layoutLegends.{{ $drawerField }}" placeholder="{{ __('tardis::builder.section_heading_placeholder') }}" />
-                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.section_heading_hint') }}</p>
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-help">{{ __('tardis::builder.field_help') }}</label>
-                                <input id="drawer-field-help" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.help" />
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-placeholder">{{ __('tardis::builder.field_placeholder') }}</label>
-                                <input id="drawer-field-placeholder" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.placeholder" />
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-default">{{ __('tardis::builder.field_default') }}</label>
-                                <input id="drawer-field-default" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.default" />
-                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_default_hint') }}</p>
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-strip-tags">{{ __('tardis::builder.field_strip_tags') }}</label>
-                                <input id="drawer-field-strip-tags" type="checkbox" class="toggle toggle-primary" wire:model="fieldConfig.{{ $drawerField }}.strip_tags" />
-                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_strip_tags_hint') }}</p>
-                            </div>
-                            <div>
-                                <label class="label" for="drawer-field-display-length">{{ __('tardis::builder.field_display_length') }}</label>
-                                <input id="drawer-field-display-length" type="number" min="1" class="input input-bordered w-full" wire:model.number="fieldConfig.{{ $drawerField }}.display_length" />
-                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_display_length_hint') }}</p>
-                            </div>
-                        </div>
-                    @endif
-                </x-tardis::slide-in>
+
 
                 @if (($activeTab ?? '') === 'edit-layout')
                     <h2 class="card-title">{{ __('tardis::builder.edit_layout') }}</h2>
@@ -608,7 +570,7 @@
                                     <th scope="row">{{ __('tardis::builder.model') }}</th>
                                     <td>
                                         {{ class_basename($this->reviewSummary()['model'] ?: '') ?: '—' }}
-                                        <span class="badge badge-ghost badge-sm ms-2">{{ $this->reviewSummary()['table'] ?: 'no table' }}</span>
+                                        <span class="badge badge-ghost badge-sm ms-2">{{ $this->reviewSummary()['table'] ?: __('tardis::builder.no_table') }}</span>
                                     </td>
                                 </tr>
                                 <tr>
@@ -657,7 +619,7 @@
                                 <tr>
                                     <th scope="row">{{ __('tardis::builder.ordering') }}</th>
                                     <td class="font-mono">
-                                        {{ $this->reviewSummary()['order_column'] ?: 'none' }}
+                                        {{ $this->reviewSummary()['order_column'] ?: __('tardis::builder.none') }}
                                         @if ($this->reviewSummary()['order_column'])
                                             <span class="badge badge-ghost badge-sm ms-1">{{ $this->reviewSummary()['order_direction'] }}</span>
                                         @endif
@@ -680,6 +642,68 @@
             </div>
         </div>
     @endif
+
+            <x-tardis::slide-in :title="__('tardis::builder.field_options')">
+                @if ($drawerField && isset($fieldConfig[$drawerField]))
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label" for="drawer-field-label">{{ __('tardis::builder.field_label') }}</label>
+                            <input id="drawer-field-label" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.label" />
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-legend">{{ __('tardis::builder.section_heading') }}</label>
+                            <input id="drawer-field-legend" type="text" class="input input-bordered w-full" wire:model="layoutLegends.{{ $drawerField }}" placeholder="{{ __('tardis::builder.section_heading_placeholder') }}" />
+                            <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.section_heading_hint') }}</p>
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-help">{{ __('tardis::builder.field_help') }}</label>
+                            <input id="drawer-field-help" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.help" />
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-placeholder">{{ __('tardis::builder.field_placeholder') }}</label>
+                            <input id="drawer-field-placeholder" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.placeholder" />
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-default">{{ __('tardis::builder.field_default') }}</label>
+                            <input id="drawer-field-default" type="text" class="input input-bordered w-full" wire:model="fieldConfig.{{ $drawerField }}.default" />
+                            <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_default_hint') }}</p>
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-strip-tags">{{ __('tardis::builder.field_strip_tags') }}</label>
+                            <input id="drawer-field-strip-tags" type="checkbox" class="toggle toggle-primary" wire:model="fieldConfig.{{ $drawerField }}.strip_tags" />
+                            <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_strip_tags_hint') }}</p>
+                        </div>
+                        <div>
+                            <label class="label" for="drawer-field-display-length">{{ __('tardis::builder.field_display_length') }}</label>
+                            <input id="drawer-field-display-length" type="number" min="1" class="input input-bordered w-full" wire:model.number="fieldConfig.{{ $drawerField }}.display_length" />
+                            <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_display_length_hint') }}</p>
+                        </div>
+                        @if (in_array($fieldConfig[$drawerField]['type'] ?? '', ['select', 'radio', 'select_multiple', 'checkbox'], true))
+                            <div>
+                                <label class="label" for="drawer-field-options">{{ __('tardis::builder.field_options_label') }}</label>
+                                <textarea id="drawer-field-options" rows="4" class="textarea textarea-bordered w-full font-mono" wire:model.live.debounce.300ms="optionsText"></textarea>
+                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.field_options_hint') }}</p>
+                            </div>
+                        @endif
+                        <div>
+                            <label class="label" for="drawer-field-rules">{{ __('tardis::builder.validation_rules') }}</label>
+                            <textarea id="drawer-field-rules" rows="4" class="textarea textarea-bordered w-full font-mono" wire:model.live.debounce.300ms="rulesText"></textarea>
+                            <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.validation_rules_hint') }}</p>
+                        </div>
+                        <div class="collapse collapse-arrow bg-base-200 border-none">
+                            <input type="checkbox" />
+                            <div class="collapse-title px-3 min-h-0 py-2 text-xs font-semibold text-base-content/50 uppercase tracking-wider">
+                                {{ __('tardis::builder.more_settings') }}
+                            </div>
+                            <div class="collapse-content px-3 text-sm">
+                                <textarea id="drawer-field-more" rows="6" class="textarea textarea-bordered w-full font-mono text-xs" wire:model.live.debounce.300ms="moreSettingsJson"></textarea>
+                                <p class="text-xs text-base-content/50 mt-1">{{ __('tardis::builder.more_settings_hint') }}</p>
+                                @error('moreSettingsJson') <p class="text-error text-sm mt-1">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </x-tardis::slide-in>
 
     <!-- Sticky wizard footer -->
     <div class="sticky bottom-0 z-20 mt-6 py-3 bg-base-100/90 backdrop-blur border-t border-base-200">
