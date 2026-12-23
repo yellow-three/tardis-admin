@@ -5,6 +5,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- `FieldValidationRules::attributes()` returns human-readable field labels so validation messages name the field instead of `form.name`.
 - `auth.two-factor` now requires every panel user to set up two-factor authentication before using the panel (it never turns the feature off).
 - An optional Leaflet map picker under `coordinates` fields, off by default: set `tardis.maps.tiles` (and optionally `attribution`, `center`, `zoom`) to show it, click the map or type in the inputs to keep them in sync, and opt a field out with `"map": false`. Leaflet is served by the package itself, so no external request is made until a tile URL is configured (R77).
 - The media edit screen crops raster images interactively: drag a rectangle, move it or resize it from a corner, pick a free, 1:1, 4:3 or 16:9 ratio, and either save the crop as a new file or replace the original (which needs the delete ability). GIF is left out because GD would drop its animation (R75).
@@ -28,6 +29,16 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- Checking one `belongs_to_many` option on a create form no longer ticks every option or stores id 1; checkbox groups start as lists on create and edit, and a boolean submitted for a relation is ignored.
+- Date, datetime and time fields show stored date/timestamp values in their edit controls and normalise create defaults, preserving the value's timezone and non-zero seconds.
+- Date-time and time inputs accept a value with seconds, and an inline number input accepts decimals; the browser refused to submit them before.
+- A `unique:table,column` rule on an edit form, inline edit, API update or CSV update ignores the record being edited by its key name only when the rule targets the BREAD model's own table; trailing where parameters are kept and an explicit ignore is left untouched.
+- A validation rule that requires a parameter but has none no longer crashes saves: a bare `unique` is completed for the BREAD model's table and column, other bare parameter rules are dropped from normal, row and element rules, and `tardis:doctor` warns about them.
+- Leaving blank a NOT NULL column with a database default now uses the default on create, reports the missing column instead of hitting SQL on update, and inline edit shows that report as an error toast.
+- Validation error messages use each field's resolved label for plain, translatable, element and row sub-fields on create, edit, inline edit, API and CSV.
+- A field's `required: true` key now adds the required rule and label star even with an empty validation list, unless an explicit `nullable` wins; toggle/checkbox booleans and password edit keep their exemptions.
+- Tags on a column cast to array/json/collection (including encrypted and array-object/collection casts) are stored as a trimmed, unique list without blanks, while the edit form shows both list and string values as comma-separated text.
+- The colour field no longer binds an empty value to the browser colour input, so the console warning is gone and an untouched control does not submit a colour.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
 - The Roles page edit button had a broken `wire:click` expression, so the edit dialog never opened and role permissions could not be changed from the panel (broken since 1.0.0); a new test checks every view's Livewire/Alpine expressions for unbalanced brackets.

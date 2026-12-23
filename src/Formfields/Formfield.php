@@ -28,6 +28,9 @@ abstract class Formfield
 
     public array $attributes = [];
 
+    /** The model cast for this field's column, set by BreadSaver when writing. */
+    public ?string $modelCast = null;
+
     public bool $disabled = false;
 
     public bool $readonly = false;
@@ -231,6 +234,15 @@ abstract class Formfield
     public function add(mixed $value): mixed
     {
         return $value;
+    }
+
+    /**
+     * Whether the create form must keep a key for this field even when its
+     * value is null (a bound control such as a colour picker needs it).
+     */
+    public function initializesCreateValue(): bool
+    {
+        return false;
     }
 
     /**

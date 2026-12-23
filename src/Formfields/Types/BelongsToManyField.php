@@ -25,15 +25,48 @@ class BelongsToManyField extends Formfield
         return true;
     }
 
+    public function add(mixed $value): mixed
+    {
+        return $this->edit($value);
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    public function edit(mixed $value): mixed
+    {
+        return $this->normalizeIds($value);
+    }
+
     public function stored(mixed $value, Model $model): void
     {
         if (! $this->relation || ! $model->exists) {
             return;
         }
 
-        $ids = array_values(array_filter((array) $value, fn ($id) => $id !== null && $id !== ''));
+        $ids = $this->normalizeIds($value);
 
         $model->{$this->relation}()->sync($this->resolvableIds($model, $ids));
+    }
+
+    /**
+     * A checkbox group posts an array of ids; a buggy/missing init can submit a
+     * single boolean. Treat booleans as "no selection" instead of casting true
+     * to id 1.
+     *
+     * @return array<int, mixed>
+     */
+    protected function normalizeIds(mixed $value): array
+    {
+        if (is_bool($value) || $value === null || $value === '') {
+            return [];
+        }
+
+        if (! is_array($value)) {
+            $value = [$value];
+        }
+
+        return array_values(array_filter($value, fn ($id) => $id !== null && $id !== '' && ! is_bool($id)));
     }
 
     /**

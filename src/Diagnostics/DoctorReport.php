@@ -374,6 +374,12 @@ final class DoctorReport
                 ]);
             }
 
+            if (($invalid = DefinitionHealth::invalidValidationRules($definition)) !== []) {
+                $warnings[] = "{$definition->slug}: ".__('tardis::builder.warnings.invalid_validation', [
+                    'fields' => implode(', ', $invalid),
+                ]);
+            }
+
             if (! class_exists($definition->model)) {
                 $problems[] = "{$definition->slug}: model [{$definition->model}] not found";
 
