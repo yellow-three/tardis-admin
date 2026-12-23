@@ -13,6 +13,7 @@ use Tardis\Contracts\Plugins\Features\Provider\CSS;
 use Tardis\Contracts\Plugins\Features\Provider\JS;
 use Tardis\Plugins\PluginManager;
 use Tardis\State\DatabaseStateStore;
+use Tardis\Support\SchemaState;
 use Tardis\Support\UserKey;
 use Tardis\Theme\ThemeManager;
 
@@ -34,6 +35,10 @@ final class DoctorReport
 
     public static function run(): self
     {
+        // A report always sees the current schema: forget the request's
+        // cached table listing so the CLI and the page agree.
+        app(SchemaState::class)->forget();
+
         $checks = [
             self::guard('PHP version', self::checkPhpVersion(...)),
             self::guard('Laravel version', self::checkLaravelVersion(...)),
@@ -176,7 +181,7 @@ final class DoctorReport
             'tardis_media',
         ];
 
-        $missing = array_values(array_filter($tables, fn (string $table) => ! Schema::hasTable($table)));
+        $missing = array_values(array_filter($tables, fn (string $table) => ! app(SchemaState::class)->hasTable($table)));
 
         if ($missing !== []) {
             return CheckResult::fail(
@@ -199,7 +204,7 @@ final class DoctorReport
             return CheckResult::ok('State store', 'File driver: settings, menus and BREAD definitions are kept under storage/tardis on this server.');
         }
 
-        if (! Schema::connection(config('tardis.state.connection'))->hasTable(DatabaseStateStore::TABLE)) {
+        if (! app(SchemaState::class)->hasTable(DatabaseStateStore::TABLE, config('tardis.state.connection'))) {
             return CheckResult::fail('State store', 'tardis.state.driver is "database" but the tardis_state table is missing.', 'Run php artisan migrate, then php artisan tardis:state:copy --to=database.');
         }
 
@@ -237,7 +242,7 @@ final class DoctorReport
         $wrong = [];
 
         foreach (UserKey::COLUMNS as $table => [$column]) {
-            if (Schema::hasTable($table) && Schema::hasColumn($table, $column) && ! UserKey::matches($table, $column, $type)) {
+            if (app(SchemaState::class)->hasTable($table) && Schema::hasColumn($table, $column) && ! UserKey::matches($table, $column, $type)) {
                 $wrong[] = $table.'.'.$column;
             }
         }
@@ -389,7 +394,7 @@ final class DoctorReport
                 continue;
             }
 
-            if (! Schema::hasTable($table)) {
+            if (! app(SchemaState::class)->hasTable($table)) {
                 $problems[] = "{$definition->slug}: table [{$table}] not found";
 
                 continue;

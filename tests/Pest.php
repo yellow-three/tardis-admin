@@ -72,3 +72,17 @@ function onDatabaseState(): bool
 {
     return getenv('TARDIS_TEST_STATE') === 'database';
 }
+
+/**
+ * The logged queries that read the list of tables, on any supported driver.
+ *
+ * @param  array<int, array{query: string}>  $log
+ * @return list<array{query: string}>
+ */
+function tableListQueries(array $log): array
+{
+    return array_values(array_filter($log, fn (array $entry) => str_contains($entry['query'], 'pragma_table_list')
+        || (str_contains($entry['query'], 'sqlite_master') && str_contains($entry['query'], 'exists'))
+        || str_contains($entry['query'], 'information_schema.tables')
+        || str_contains($entry['query'], "from pg_class c, pg_namespace n where c.relkind in ('r', 'p')")));
+}
