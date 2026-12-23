@@ -6,7 +6,6 @@ namespace Tardis\Bread;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Tardis\Casts\JsonText;
 use Tardis\Events\BreadRecordCreated;
 use Tardis\Events\BreadRecordUpdated;
 use Tardis\Formfields\Formfield;
@@ -20,6 +19,9 @@ use Throwable;
  */
 class BreadSaver
 {
+    /** Readable UTF-8 JSON for text columns Tardis encodes itself. */
+    private const JSON_FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+
     public function __construct(protected FormfieldManager $formfields) {}
 
     /**
@@ -161,7 +163,7 @@ class BreadSaver
             // A text column with no JSON cast would otherwise hand an array to
             // the query binding; encode it here with readable UTF-8.
             if (is_array($value) && ! $model->hasCast($field->name)) {
-                $value = json_encode($value, JsonText::FLAGS) ?: null;
+                $value = json_encode($value, self::JSON_FLAGS) ?: null;
             }
 
             $data[$field->name] = $value;
@@ -183,17 +185,18 @@ class BreadSaver
     }
 
     /**
-     * Give the model's plain array/json columns Tardis's UTF-8 encoder so the
-     * stored JSON keeps Turkish characters searchable; other casts are left to
-     * Eloquent.
+     * Use Eloquent's json:unicode cast for plain array/json columns so the
+     * stored JSON keeps Turkish characters searchable while Laravel's own
+     * decoded comparison keeps untouched saves clean. json:unicode is left
+     * alone; other casts are untouched.
      *
      * @param  array<string, mixed>  $data
      */
     protected function prepareJsonCasts(Model $model, array $data): void
     {
         foreach ($data as $column => $value) {
-            if (is_array($value) && $model->hasCast($column, ['array', 'json', 'json:unicode'])) {
-                $model->mergeCasts([$column => JsonText::class]);
+            if (is_array($value) && $model->hasCast($column, ['array', 'json'])) {
+                $model->mergeCasts([$column => 'json:unicode']);
             }
         }
     }

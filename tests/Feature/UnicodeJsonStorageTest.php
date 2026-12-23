@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tardis\Bread\BreadManager;
+use Tardis\Bread\BreadSaver;
 use Tardis\Bread\Sources\JsonBreadSource;
 
 class UnicodePlainPost extends Model
@@ -26,6 +28,15 @@ class UnicodeCastPost extends Model
     protected $guarded = [];
 
     public $timestamps = false;
+
+    protected $casts = ['body' => 'array'];
+}
+
+class UnicodeTimestampedPost extends Model
+{
+    protected $table = 'unicode_timestamped_posts';
+
+    protected $guarded = [];
 
     protected $casts = ['body' => 'array'];
 }
@@ -64,6 +75,24 @@ beforeEach(function () {
         'name' => 'Cast Post',
         'name_plural' => 'Cast Posts',
         'fields' => unicodeFields(),
+    ]);
+
+    Schema::create('unicode_timestamped_posts', function (Blueprint $t) {
+        $t->id();
+        $t->string('title');
+        $t->text('body')->nullable();
+        $t->timestamps();
+    });
+
+    $source->save([
+        'slug' => 'timestamped-posts',
+        'model' => UnicodeTimestampedPost::class,
+        'name' => 'Timestamped Post',
+        'name_plural' => 'Timestamped Posts',
+        'fields' => [
+            ['name' => 'title', 'type' => 'text'],
+            ['name' => 'body', 'type' => 'text', 'translatable' => true, 'locales' => ['tr']],
+        ],
     ]);
 });
 
@@ -117,4 +146,25 @@ test('a value stored with old unicode escapes still reads and edits', function (
         Livewire::test('tardis::pages.bread.edit', ['slug' => $slug, 'id' => $id])
             ->assertSet('form.body.tr', 'Elektronik ürünler');
     }
+});
+
+test('an old escaped value with different spacing is not dirty when saved untouched', function () {
+    $id = DB::table('unicode_timestamped_posts')->insertGetId([
+        'title' => 'Old',
+        'body' => '{"tr": "\u00fcr\u00fcn"}',
+        'created_at' => '2026-01-01 00:00:00',
+        'updated_at' => '2026-01-01 00:00:00',
+    ]);
+
+    $record = UnicodeTimestampedPost::findOrFail($id);
+    $definition = app(BreadManager::class)->find('timestamped-posts');
+
+    $changes = app(BreadSaver::class)->update('timestamped-posts', $record, $definition->fields, [
+        'title' => 'Old',
+        'body' => ['tr' => 'ürün'],
+    ]);
+
+    expect($changes)->not->toHaveKey('body')
+        ->and(DB::table('unicode_timestamped_posts')->where('id', $id)->value('updated_at'))
+        ->toBe('2026-01-01 00:00:00');
 });
