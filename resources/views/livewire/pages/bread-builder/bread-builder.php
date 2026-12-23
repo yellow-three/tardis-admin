@@ -309,10 +309,10 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
             'scope' => $this->scope,
             'layout' => [
                 'browse' => $this->browseColumns,
-                'list' => $this->listLayout ?: $this->browseColumns,
+                'list' => $this->browseColumns,
                 'edit' => $this->editTabs,
                 'read' => $this->readLayout,
-                'view' => $this->viewLayout ?: $this->readLayout,
+                'view' => $this->readLayout,
                 'field_order' => $this->fieldOrder,
                 'widths' => $this->pruneLayoutMap($this->layoutWidths),
                 'legends' => $this->pruneLayoutMap($this->layoutLegends),
@@ -856,20 +856,36 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         }
 
         $browse = [];
+
+        // Keep the loaded map's key order; fill effective defaults for any
+        // key that was not stored yet, then append new fields.
+        foreach ($this->browseColumns as $key => $config) {
+            if (! array_key_exists($key, $this->fieldConfig)) {
+                continue;
+            }
+            $browse[$key] = $this->browseEntry($key, is_array($config) ? $config : []);
+        }
+
         foreach ($visibleKeys as $key) {
-            $defaultSearchable = $key === $this->searchKey || (bool) ($this->fieldConfig[$key]['searchable'] ?? false);
-            $existing = $this->browseColumns[$key] ?? null;
-            $entry = is_array($existing) ? $existing : [
-                'visible' => (bool) ($this->fieldConfig[$key]['browse'] ?? true),
-                'sortable' => true,
-                'searchable' => $defaultSearchable,
-            ];
-            $entry['visible'] = (bool) ($entry['visible'] ?? ($this->fieldConfig[$key]['browse'] ?? true));
-            $entry['sortable'] = (bool) ($entry['sortable'] ?? true);
-            $entry['searchable'] = (bool) ($entry['searchable'] ?? $defaultSearchable);
-            $browse[$key] = $entry;
+            if (! isset($browse[$key])) {
+                $browse[$key] = $this->browseEntry($key, []);
+            }
         }
 
         $this->browseColumns = $browse;
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     * @return array<string, mixed>
+     */
+    protected function browseEntry(string $key, array $entry): array
+    {
+        $defaultSearchable = $key === $this->searchKey || (bool) ($this->fieldConfig[$key]['searchable'] ?? false);
+        $entry['visible'] = (bool) ($entry['visible'] ?? ($this->fieldConfig[$key]['browse'] ?? true));
+        $entry['sortable'] = (bool) ($entry['sortable'] ?? true);
+        $entry['searchable'] = (bool) ($entry['searchable'] ?? $defaultSearchable);
+
+        return $entry;
     }
 };

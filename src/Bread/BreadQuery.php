@@ -102,41 +102,174 @@ class BreadQuery
      */
 
     /**
-     * Browse columns from layout (named list/browse) if defined, otherwise fallback to fields.
+     * The columns the browse listing shows: the layout's column order and
+     * per-column settings (visible, sortable, searchable), with fields added
+     * to the definition later following their own browse flag.
      *
      * @return array<int, array<string, mixed>>
      */
     public function browseColumns(): array
     {
-        $layout = $this->bread->layout['list'] ?? $this->bread->layout['browse'] ?? [];
+        $layout = $this->listLayout();
+        $result = [];
+        $seen = [];
+        $isMap = false;
 
-        if (! empty($layout) && is_array($layout)) {
-            $result = [];
+        foreach ($layout as $key => $value) {
+            if (is_string($key)) {
+                $isMap = true;
+                break;
+            }
+        }
+
+        if ($layout !== []) {
             foreach ($layout as $key => $config) {
-                if (is_string($key) && is_array($config)) {
+                if (is_string($key)) {
                     $field = $this->bread->getField($key);
-                    if ($field) {
-                        $result[] = array_merge($field, $config);
+
+                    if ($field === null) {
+                        continue;
                     }
+
+                    $name = (string) ($field['name'] ?? $key);
+                    $seen[$name] = true;
+                    $entry = is_array($config) ? array_merge($field, $config) : $field;
+
+                    if (! $this->fieldVisible($entry) || ! $this->columnVisible($entry, $field)) {
+                        continue;
+                    }
+
+                    $result[] = $entry;
                 } elseif (is_string($config)) {
                     $field = $this->bread->getField($config);
-                    if ($field) {
+
+                    if ($field === null || ! $this->fieldVisible($field)) {
+                        continue;
+                    }
+
+                    $name = (string) ($field['name'] ?? $config);
+                    if (! isset($seen[$name])) {
+                        $seen[$name] = true;
                         $result[] = $field;
                     }
                 } elseif (is_array($config) && isset($config['name'])) {
-                    $field = $this->bread->getField($config['name']);
-                    if ($field) {
-                        $result[] = array_merge($field, $config);
-                    } else {
-                        $result[] = $config;
+                    $name = (string) $config['name'];
+                    $field = $this->bread->getField($name);
+                    $entry = $field !== null ? array_merge($field, $config) : $config;
+
+                    if (! $this->fieldVisible($entry) || ! $this->columnVisible($entry, $field)) {
+                        continue;
+                    }
+
+                    if (! isset($seen[$name])) {
+                        $seen[$name] = true;
+                        $result[] = $entry;
                     }
                 }
             }
 
-            return $result;
+            if ($isMap) {
+                foreach ($this->bread->fields as $field) {
+                    if (! is_array($field)) {
+                        continue;
+                    }
+
+                    $name = (string) ($field['name'] ?? '');
+                    if ($name === '' || isset($seen[$name])) {
+                        continue;
+                    }
+
+                    if (($field['browse'] ?? true) && $this->fieldVisible($field)) {
+                        $seen[$name] = true;
+                        $result[] = $field;
+                    }
+                }
+            }
+
+            return $this->orderColumns($result);
         }
 
-        return $this->bread->getBrowseFields();
+        foreach ($this->bread->getBrowseFields() as $field) {
+            if (is_array($field) && $this->fieldVisible($field)) {
+                $result[] = $field;
+            }
+        }
+
+        return $this->orderColumns($result);
+    }
+
+    /** @return array<int|string, mixed> */
+    protected function listLayout(): array
+    {
+        $layout = $this->bread->layout['list'] ?? [];
+
+        if ((! is_array($layout) || $layout === []) && isset($this->bread->layout['browse']) && is_array($this->bread->layout['browse'])) {
+            $layout = $this->bread->layout['browse'];
+        }
+
+        return is_array($layout) ? $layout : [];
+    }
+
+    /**
+     * A map entry's visible flag, falling back to the field's own browse flag.
+     *
+     * @param  array<string, mixed>  $entry
+     * @param  array<string, mixed>|null  $field
+     */
+    protected function columnVisible(array $entry, ?array $field): bool
+    {
+        if (array_key_exists('visible', $entry)) {
+            return $entry['visible'] !== false;
+        }
+
+        return $field === null ? true : (bool) ($field['browse'] ?? true);
+    }
+
+    /**
+     * Apply layout.field_order to a column list; unknown names are ignored
+     * and columns missing from the order are appended in their original order.
+     *
+     * @param  array<int, array<string, mixed>>  $columns
+     * @return array<int, array<string, mixed>>
+     */
+    protected function orderColumns(array $columns): array
+    {
+        $order = $this->bread->layout['field_order'] ?? [];
+
+        if (! is_array($order) || $order === []) {
+            return array_values($columns);
+        }
+
+        $byName = [];
+        $nameless = [];
+
+        foreach ($columns as $column) {
+            $name = $column['name'] ?? null;
+            if (is_string($name) && $name !== '') {
+                $byName[$name] = $column;
+            } else {
+                $nameless[] = $column;
+            }
+        }
+
+        $ordered = [];
+
+        foreach ($order as $name) {
+            if (is_string($name) && isset($byName[$name])) {
+                $ordered[] = $byName[$name];
+                unset($byName[$name]);
+            }
+        }
+
+        foreach ($columns as $column) {
+            $name = $column['name'] ?? null;
+            if (is_string($name) && isset($byName[$name])) {
+                $ordered[] = $byName[$name];
+                unset($byName[$name]);
+            }
+        }
+
+        return array_values(array_merge($ordered, $nameless));
     }
 
     public function orderable(): array
