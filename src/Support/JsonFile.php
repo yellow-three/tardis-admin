@@ -38,9 +38,7 @@ final class JsonFile
     {
         $dir = dirname($path);
 
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        Directory::ensure($dir);
 
         $lock = fopen($path.'.lock', 'c');
 

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tardis\Bread\ActivityLogger;
 use Tardis\State\State;
+use Tardis\Support\Directory;
 use Tardis\Support\FileSignature;
 use Tardis\Support\JsonFile;
 
@@ -377,8 +378,6 @@ class SettingsManager
     {
         $dir = dirname($this->path);
 
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        Directory::ensure($dir);
     }
 }
