@@ -126,4 +126,5 @@ return [
         'too_many' => 'Puede guardar como máximo 20 vistas por lista.',
     ],
     'export_xlsx' => 'Exportar Excel',
+    'other_fields' => 'Otros',
 ];

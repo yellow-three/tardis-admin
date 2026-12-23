@@ -126,4 +126,5 @@ return [
         'too_many' => 'Pro Liste sind höchstens 20 Ansichten möglich.',
     ],
     'export_xlsx' => 'Excel exportieren',
+    'other_fields' => 'Sonstige',
 ];
