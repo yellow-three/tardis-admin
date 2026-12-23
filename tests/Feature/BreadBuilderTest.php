@@ -816,3 +816,27 @@ test('detectFields picks the first label column as search key, marks it searchab
         ->assertSet('fieldConfig.name.searchable', true)
         ->assertSet('browseColumns.name.searchable', true);
 });
+
+test('builder field type groups include image and every registered field type', function () {
+    $groups = Livewire::test('tardis::pages.bread-builder')->instance()->fieldGroups();
+    $offered = array_merge(...array_values($groups));
+    $registered = array_keys(app(FormfieldManager::class)->types());
+
+    expect($offered)->toContain('image')
+        ->and(array_values(array_diff($registered, $offered)))->toBe([])
+        ->and(array_values(array_diff($offered, $registered)))->toBe([]);
+});
+
+test('a plugin registered field type is offered under the Other group', function () {
+    app(FormfieldManager::class)->registerType('plugin_widget', \Tardis\Formfields\Types\TextField::class);
+
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields');
+
+    $groups = $component->instance()->fieldGroups();
+
+    expect($groups)->toHaveKey(__('tardis::builder.groups.other'))
+        ->and($groups[__('tardis::builder.groups.other')])->toContain('plugin_widget')
+        ->and($component->html())->toContain('value="plugin_widget"');
+});

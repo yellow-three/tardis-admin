@@ -9,6 +9,7 @@ return [
         'file' => 'Datei',
         'structured' => 'Strukturiert',
         'relations' => 'Beziehungen',
+        'other' => 'Sonstige',
     ],
     'slug_status' => [
         'current' => 'Aktueller Slug',

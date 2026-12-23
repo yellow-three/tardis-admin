@@ -9,6 +9,7 @@ return [
         'file' => 'Dosya',
         'structured' => 'Yapılandırılmış',
         'relations' => 'İlişkiler',
+        'other' => 'Diğer',
     ],
     'slug_status' => [
         'current' => 'Geçerli kısa ad',

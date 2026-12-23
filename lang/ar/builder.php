@@ -9,6 +9,7 @@ return [
         'file' => 'الملف',
         'structured' => 'منظّم',
         'relations' => 'العلاقات',
+        'other' => 'أخرى',
     ],
     'slug_status' => [
         'current' => 'المعرّف الحالي',
