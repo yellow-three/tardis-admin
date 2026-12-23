@@ -30,6 +30,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ### Fixed
 - Checking one `belongs_to_many` option on a create form no longer ticks every option or stores id 1; checkbox groups start as lists on create and edit, and a boolean submitted for a relation is ignored.
 - Date, datetime and time fields show stored date/timestamp values in their edit controls and normalise create defaults, preserving the value's timezone and non-zero seconds.
+- Date-time and time inputs accept a value with seconds, and an inline number input accepts decimals; the browser refused to submit them before.
 - A `unique:table,column` rule on an edit form, inline edit, API update or CSV update ignores the record being edited by its key name only when the rule targets the BREAD model's own table; trailing where parameters are kept and an explicit ignore is left untouched.
 - A validation rule that requires a parameter but has none no longer crashes saves: a bare `unique` is completed for the BREAD model's table and column, other bare parameter rules are dropped from normal, row and element rules, and `tardis:doctor` warns about them.
 - Leaving blank a NOT NULL column with a database default now uses the default on create, reports the missing column instead of hitting SQL on update, and inline edit shows that report as an error toast.
