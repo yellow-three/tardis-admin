@@ -45,6 +45,8 @@
                         : ($formField?->read($stored) ?? $stored ?? '-');
                     $valueLocale = $translatable ? Translation::sourceLocale($stored, $locales) : null;
                     $imageUrl = $formField instanceof \Tardis\Formfields\Types\ImageField ? $formField->thumbnailUrlFor($stored) : null;
+                    $isRelation = \Tardis\Bread\BreadQuery::showsRelation($field);
+                    $relationCell = $isRelation ? $this->relationCell($this->recordModel, $field) : null;
                 @endphp
 
                 @php
@@ -65,7 +67,9 @@
                         @endif
                     </div>
                     <div class="mt-1 text-base font-medium">
-                        @if ($formField instanceof \Tardis\Formfields\Types\ImageField)
+                        @if ($isRelation && $relationCell !== null)
+                            <x-tardis::relation-cell :cell="$relationCell" />
+                        @elseif ($formField instanceof \Tardis\Formfields\Types\ImageField)
                             @if ($imageUrl)
                                 <img src="{{ $imageUrl }}" alt="" class="h-8 w-8 rounded-box object-cover border border-base-300" loading="lazy" />
                             @else

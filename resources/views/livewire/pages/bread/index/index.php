@@ -285,43 +285,7 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
      */
     public function relationCell(Model $row, array $field): array
     {
-        $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
-
-        if ($relation === '' || ! method_exists($row, $relation)) {
-            return ['items' => [], 'more' => 0];
-        }
-
-        // The related BREAD may scope or owner-restrict its records: a raw
-        // relation would reveal labels the picker and the related page hide.
-        $related = RelatedRecords::visible(
-            $row,
-            $relation,
-            isset($field['model']) ? (string) $field['model'] : null
-        );
-
-        $limit = max(1, (int) ($field['display_limit'] ?? $field['limit'] ?? 3));
-        $labelColumn = (string) ($field['label_column'] ?? 'name');
-        $linkTo = isset($field['link_to']) && $field['link_to'] !== '' ? (string) $field['link_to'] : null;
-        $prefix = trim((string) config('tardis.admin.prefix', 'admin'), '/');
-
-        $items = $related->take($limit)->map(function (mixed $item) use ($labelColumn, $linkTo, $prefix): array {
-            $label = data_get($item, $labelColumn);
-            if ($label === null || $label === '') {
-                $label = data_get($item, 'name') ?? data_get($item, 'id') ?? '';
-            }
-
-            return [
-                'label' => (string) $label,
-                'url' => $linkTo !== null && is_object($item) && method_exists($item, 'getKey')
-                    ? url($prefix.'/'.$linkTo.'/'.$item->getKey())
-                    : null,
-            ];
-        })->all();
-
-        return [
-            'items' => $items,
-            'more' => max(0, $related->count() - $limit),
-        ];
+        return \Tardis\Bread\RelationCell::make($row, $field);
     }
 
     #[Computed]
