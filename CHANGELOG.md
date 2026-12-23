@@ -20,6 +20,8 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - The menu builder re-orders sidebar items by dragging them by a handle, and places an item under another one by dropping it there, one level deep. A parent list and the arrow buttons do the same without dragging. The choice is stored as `parent` in `storage/tardis/menus.json` (R58).
 - The role permission editor lists dashboard widgets under each permission (including widgets hidden by the layout), shows widgets tied to unknown permissions, and notes widgets visible to every role (R61).
 
+- The BREAD builder offers every registered field type (including `image` and plugin types under an Other group), edits choice options, validation rules and extra field settings in the field options drawer, and can open that drawer from step 2.
+
 ### Changed
 - Fewer database queries per panel request (table checks read once per request, the Users page no longer queries per row, BREAD list reads its computed fields once) and the reserved-slug warning is logged once a day instead of on every request.
 
@@ -27,6 +29,14 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
 ### Fixed
+- BREAD field detection now reads casts and database column types (integers, decimals, booleans, enums with options, dates/times, text areas, JSON, enums and BackedEnum casts) and derives required fields from the schema; `tardis:make:bread` shares the rule and no longer maps `image` to `file`. Relationship discovery no longer runs zero-argument model methods with side effects.
+- `tardis:make:bread` and builder detection pick the first label column as search key, mark it searchable and enable soft delete for models using SoftDeletes.
+- The BREAD list honours the builder's Browse layout map: `visible: false` hides columns (also from eager loads and exports), fields added later use their own browse flag, hidden-ability fields stay hidden and field order applies.
+- The BREAD builder's `field_order` and edit tabs are applied: list columns and create/edit forms follow the order, and edit tabs render on both forms in a shared Alpine component with all panels in the DOM and validation errors opening their tab.
+- BREAD list and read pages show readable values: option labels for select/radio, translated Yes/No for toggles, app-timezone dates and times, lazy image thumbnails and safe colour swatches; CSV exports still import back unchanged.
+- The BREAD read page shows related labels for belongs_to_many, has_many and has_one fields, respecting the related BREAD's scope and browse ability.
+- Relation fields added in the builder appear in the read layout, belong_to fields drop the automatic foreign-key label, and has_many label lookup also tries author, subject and code.
+- Hardcoded English labels in the BREAD builder now use the language files.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
 - The Roles page edit button had a broken `wire:click` expression, so the edit dialog never opened and role permissions could not be changed from the panel (broken since 1.0.0); a new test checks every view's Livewire/Alpine expressions for unbalanced brackets.

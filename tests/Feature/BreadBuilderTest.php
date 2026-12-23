@@ -840,3 +840,23 @@ test('a plugin registered field type is offered under the Other group', function
         ->and($groups[__('tardis::builder.groups.other')])->toContain('plugin_widget')
         ->and($component->html())->toContain('value="plugin_widget"');
 });
+
+test('builder hardcoded labels come from the translation files', function () {
+    app()->setLocale('tr');
+
+    $component = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', BreadBuilderTestModel::class)
+        ->call('detectFields');
+
+    expect($component->html())->toContain(__('tardis::builder.flag_on', ['flag' => 'B']))
+        ->and($component->html())->not->toContain('B on');
+
+    $component->call('goToStep', 1);
+    expect($component->html())->toContain(__('tardis::builder.yes'))
+        ->toContain(__('tardis::builder.no'));
+
+    $component->call('goToStep', 3)->set('slug', 'fresh-unique-slug');
+    expect($component->html())->toContain(__('tardis::builder.slug_status.available'))
+        ->toContain(__('tardis::builder.none'))
+        ->not->toContain('>Available<');
+});

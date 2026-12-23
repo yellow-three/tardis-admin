@@ -2,7 +2,7 @@
     $fieldGroups = $this->fieldGroups();
 
     $slugBadges = [
-        'available' => ['badge-success', 'Available'],
+        'available' => ['badge-success', __('tardis::builder.slug_status.available')],
         'current' => ['badge-info', __('tardis::builder.slug_status.current')],
         'taken' => ['badge-error', __('tardis::builder.slug_status.taken')],
         'invalid' => ['badge-warning', __('tardis::builder.slug_status.invalid')],
@@ -95,11 +95,11 @@
                         </div>
                         <div class="stat py-3">
                             <div class="stat-title text-xs">{{ __('tardis::builder.timestamps') }}</div>
-                            <div class="stat-value text-lg">{{ $modelHasTimestamps ? 'Yes' : 'No' }}</div>
+                            <div class="stat-value text-lg">{{ $modelHasTimestamps ? __('tardis::builder.yes') : __('tardis::builder.no') }}</div>
                         </div>
                         <div class="stat py-3">
                             <div class="stat-title text-xs">{{ __('tardis::builder.soft_deletes') }}</div>
-                            <div class="stat-value text-lg">{{ $modelHasSoftDeletes ? 'Yes' : 'No' }}</div>
+                            <div class="stat-value text-lg">{{ $modelHasSoftDeletes ? __('tardis::builder.yes') : __('tardis::builder.no') }}</div>
                         </div>
                     </div>
                 @endif
@@ -139,7 +139,7 @@
                         <span class="text-xs font-semibold uppercase tracking-wide text-base-content/60">{{ __('tardis::builder.set_all') }}</span>
                         @foreach (['browse' => 'B', 'read' => 'R', 'edit' => 'E', 'add' => 'A'] as $flag => $letter)
                             <button wire:click="toggleAllFields(@js($flag), true)" class="btn btn-xs btn-outline">
-                                {{ $letter }} on
+                                {{ __('tardis::builder.flag_on', ['flag' => $letter]) }}
                             </button>
                             <button wire:click="toggleAllFields(@js($flag), false)" class="btn btn-xs btn-ghost">
                                 {{ __('tardis::builder.all_off', ['flag' => $letter]) }}
@@ -323,7 +323,7 @@
                             <div class="flex gap-2">
                                 <div class="flex-1 flex items-center gap-2 input">
                                     <x-tardis::icon :name="$icon ?: 'swatch'" class="w-4 h-4 text-base-content/60" />
-                                    <span class="truncate font-mono text-sm">{{ $icon ?: 'none' }}</span>
+                                    <span class="truncate font-mono text-sm">{{ $icon ?: __('tardis::builder.none') }}</span>
                                 </div>
                                 <button type="button" wire:click="$set('showIconPicker', true)" class="btn btn-outline">
                                     <x-tardis::icon name="swatch" class="w-4 h-4" />
@@ -574,7 +574,7 @@
                                     <th scope="row">{{ __('tardis::builder.model') }}</th>
                                     <td>
                                         {{ class_basename($this->reviewSummary()['model'] ?: '') ?: '—' }}
-                                        <span class="badge badge-ghost badge-sm ms-2">{{ $this->reviewSummary()['table'] ?: 'no table' }}</span>
+                                        <span class="badge badge-ghost badge-sm ms-2">{{ $this->reviewSummary()['table'] ?: __('tardis::builder.no_table') }}</span>
                                     </td>
                                 </tr>
                                 <tr>
@@ -623,7 +623,7 @@
                                 <tr>
                                     <th scope="row">{{ __('tardis::builder.ordering') }}</th>
                                     <td class="font-mono">
-                                        {{ $this->reviewSummary()['order_column'] ?: 'none' }}
+                                        {{ $this->reviewSummary()['order_column'] ?: __('tardis::builder.none') }}
                                         @if ($this->reviewSummary()['order_column'])
                                             <span class="badge badge-ghost badge-sm ms-1">{{ $this->reviewSummary()['order_direction'] }}</span>
                                         @endif
