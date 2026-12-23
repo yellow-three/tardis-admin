@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -128,4 +129,33 @@ test('search treats % and _ in the query as text', function () {
     SearchScopeAuthorization::$allowed = ['browse articles', 'read articles'];
 
     expect(Livewire::test('tardis::pages.search')->set('query', '%%')->get('results'))->toBe([]);
+});
+
+class SearchBrokenArticle extends Model
+{
+    protected $table = 'search_missing_articles';
+
+    protected $guarded = [];
+}
+
+test('a broken BREAD is reported while the other search results still show', function () {
+    SearchScopeAuthorization::$allowed = ['browse articles', 'browse broken'];
+
+    File::put($this->breadPath.'/broken.json', json_encode([
+        'slug' => 'broken',
+        'model' => SearchBrokenArticle::class,
+        'name' => 'Broken',
+        'name_plural' => 'Broken',
+        'search_key' => 'title',
+        'fields' => [['name' => 'title', 'type' => 'text']],
+    ]));
+
+    Exceptions::fake();
+
+    $titles = collect(Livewire::test('tardis::pages.search')->set('query', 'Moon')->get('results'))
+        ->flatMap(fn ($group) => array_column($group['items'], 'title'))
+        ->all();
+
+    expect($titles)->toContain('Moon landing (public)');
+    Exceptions::assertReported(fn (\Illuminate\Database\QueryException $e) => str_contains($e->getMessage(), 'search_missing_articles'));
 });
