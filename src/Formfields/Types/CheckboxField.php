@@ -19,6 +19,51 @@ class CheckboxField extends Formfield
         return $this;
     }
 
+    public function add(mixed $value): mixed
+    {
+        if ($this->options !== []) {
+            return $this->normalizeOptionsValue($value);
+        }
+
+        return $value;
+    }
+
+    public function edit(mixed $value): mixed
+    {
+        if ($this->options !== []) {
+            return $this->normalizeOptionsValue($value);
+        }
+
+        return $value;
+    }
+
+    public function store(mixed $value): mixed
+    {
+        if ($this->options !== []) {
+            $values = $this->normalizeOptionsValue($value);
+
+            return $values === [] ? null : $values;
+        }
+
+        return $this->transform($value);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function normalizeOptionsValue(mixed $value): array
+    {
+        if (is_array($value)) {
+            return array_values(array_map('strval', array_filter($value, fn ($item) => $item !== null && $item !== '' && ! is_bool($item))));
+        }
+
+        if ($value === null || $value === '' || is_bool($value)) {
+            return [];
+        }
+
+        return [(string) $value];
+    }
+
     public static function supportsTranslation(): bool
     {
         return false;

@@ -19,6 +19,33 @@ class SchemaState
     /** @var array<string, list<string>> */
     protected array $tables = [];
 
+    /** @var array<string, array<string, string>> connection|table => [column => type] */
+    protected array $columns = [];
+
+    /** The declared type of a column, or null when the table or column does not exist. */
+    public function columnType(string $table, string $column, ?string $connection = null): ?string
+    {
+        $key = ($connection ?? (string) config('database.default')).'|'.$table;
+
+        if (! array_key_exists($key, $this->columns)) {
+            try {
+                $schema = Schema::connection($connection);
+                $types = [];
+
+                foreach ($schema->getColumns($table) as $definition) {
+                    $name = (string) ($definition['name'] ?? '');
+                    $types[$name] = strtolower((string) ($definition['type_name'] ?? $definition['type'] ?? ''));
+                }
+
+                $this->columns[$key] = $types;
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return $this->columns[$key][$column] ?? null;
+    }
+
     public function hasTable(string $table, ?string $connection = null): bool
     {
         $key = $connection ?? (string) config('database.default');
@@ -44,10 +71,17 @@ class SchemaState
     {
         if ($connection === null) {
             $this->tables = [];
+            $this->columns = [];
 
             return;
         }
 
         unset($this->tables[$connection]);
+
+        foreach (array_keys($this->columns) as $key) {
+            if (str_starts_with((string) $key, $connection.'|')) {
+                unset($this->columns[$key]);
+            }
+        }
     }
 }

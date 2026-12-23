@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => 'حذف هذا السجل؟',
     'item_restored' => 'تمت استعادة السجل.',
     'item_deleted_permanently' => 'تم حذف السجل نهائيًا.',
+    'delete_in_use' => 'هذا السجل مستخدم من سجلات أخرى ولا يمكن حذفه.',
     'slow_query' => 'استعلام بطيء (:ms مللي ثانية): :sql',
     'high_query_count' => 'عدد استعلامات مرتفع (:count) لهذه القائمة — ربما ينقص التحميل المسبق.',
     'trashed' => [

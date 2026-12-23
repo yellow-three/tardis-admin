@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -815,4 +816,46 @@ test('the slug hint wraps instead of widening the builder on a phone', function 
 
     expect($html)->toContain(__('tardis::builder.generated_from_the_plural_name_until_09c2'))
         ->and($html)->toMatch('/<p class="mt-1 text-sm text-base-content\/50">\s*'.preg_quote(__('tardis::builder.generated_from_the_plural_name_until_09c2'), '/').'/s');
+});
+
+test('the builder keeps an order column it cannot reorder by, and only hides the order page', function () {
+    // Through config, not a bound instance: each Livewire request rebuilds
+    // the scoped source, and the builder saves during one of those requests.
+    config()->set('tardis.bread.path', $this->breadPath);
+    app()->forgetInstance(JsonBreadSource::class);
+
+    $oldest = BreadBuilderTestModel::create(['name' => 'Oldest']);
+    DB::table('bread_builder_test')->where('id', $oldest->id)->update(['created_at' => '2026-03-01 00:00:00']);
+    $newest = BreadBuilderTestModel::create(['name' => 'Newest']);
+    DB::table('bread_builder_test')->where('id', $newest->id)->update(['created_at' => '2026-01-01 00:00:00']);
+
+    $lists = [];
+
+    foreach ([['created_at', ['Oldest', 'Newest']], ['id', ['Newest', 'Oldest']]] as $index => [$column, $order]) {
+        $slug = 'bread-builder-order-'.$index;
+
+        Livewire::test('tardis::pages.bread-builder')
+            ->set('model', BreadBuilderTestModel::class)
+            ->call('detectFields')
+            ->set('slug', $slug)
+            ->set('orderColumn', $column)
+            ->set('orderDirection', 'desc')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $saved = app(BreadManager::class)->find($slug);
+
+        expect($saved->orderColumn)->toBe($column)
+            ->and($saved->orderDirection)->toBe('desc');
+
+        $lists[$slug] = $order;
+    }
+
+    reloadAdminRoutes();
+
+    foreach ($lists as $slug => $order) {
+        Livewire::test('tardis::pages.bread.index', ['slug' => $slug])
+            ->assertSeeInOrder($order)
+            ->assertDontSee(route('tardis.bread.order', ['slug' => $slug]), false);
+    }
 });

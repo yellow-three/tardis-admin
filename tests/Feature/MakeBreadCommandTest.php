@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
+use Tardis\Bread\BreadQuery;
 use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Models\Permission;
+
+class MakeBreadPositionedItem extends Model
+{
+    protected $table = 'make_bread_positioned_items';
+
+    protected $fillable = ['title', 'position'];
+}
 
 class MakeBreadGuardArticle extends Model
 {
@@ -71,4 +79,31 @@ test('make-bread provisions the five BREAD permissions for the new resource', fu
 
     expect(Permission::where('group', 'BREAD')->pluck('slug')->sort()->values()->all())
         ->toBe(['add articles', 'browse articles', 'delete articles', 'edit articles', 'read articles']);
+});
+
+test('make-bread uses a real position column and writes no order column when there is none', function () {
+    Schema::dropIfExists('make_bread_positioned_items');
+    Schema::create('make_bread_positioned_items', function ($table) {
+        $table->id();
+        $table->string('title');
+        $table->integer('position')->default(0);
+    });
+
+    try {
+        $this->artisan('tardis:make:bread', ['model' => MakeBreadPositionedItem::class, 'slug' => 'positioned-items'])
+            ->assertSuccessful();
+
+        expect(app(JsonBreadSource::class)->find('positioned-items')->orderColumn)->toBe('position');
+    } finally {
+        Schema::dropIfExists('make_bread_positioned_items');
+    }
+
+    $this->artisan('tardis:make:bread', ['model' => MakeBreadGuardArticle::class, 'slug' => 'plain-articles'])
+        ->assertSuccessful();
+
+    $definition = app(JsonBreadSource::class)->find('plain-articles');
+
+    expect($definition->orderColumn)->toBeNull()
+        ->and((new BreadQuery($definition))->build()->getQuery()->orders)
+        ->toBe([['column' => 'make_bread_articles.id', 'direction' => 'asc']]);
 });

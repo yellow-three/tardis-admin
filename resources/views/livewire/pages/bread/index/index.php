@@ -30,6 +30,8 @@ use Tardis\Bread\Export\Xlsx;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Import\CsvImporter;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
+use Tardis\Bread\MissingColumnsException;
+use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\RelatedRecords;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
@@ -106,6 +108,13 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $this->definition(); // a missing definition is a 404 before anything else
 
         app(BreadAuthorization::class)->authorize('browse', $this->slug);
+    }
+
+    /** Whether this BREAD's order column may be used by the manual order page. */
+    #[Computed]
+    public function canReorder(): bool
+    {
+        return $this->definition()->canReorder();
     }
 
     public function updatingSearch(): void
@@ -385,8 +394,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return;
         }
 
-        if ($this->perform($action, $record)) {
-            session()->flash('message', $action->getSuccessMessage());
+        try {
+            if ($this->perform($action, $record)) {
+                session()->flash('message', $action->getSuccessMessage());
+            }
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
         }
     }
 
@@ -505,10 +518,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $field = collect($this->bread['fields'] ?? [])->firstWhere('name', $name);
         $form = [$name => is_scalar($value) || $value === null ? $value : null];
 
+        $fields = FieldValidationRules::withModelClass([$field], $this->bread['model'] ?? null);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for([$field], $form, null, 'edit'),
-            FieldValidationRules::messages([$field], null, 'edit'),
+            FieldValidationRules::for($fields, $form, null, 'edit', $record),
+            FieldValidationRules::messages($fields, null, 'edit'),
+            FieldValidationRules::attributes($fields, null, 'edit'),
         );
 
         if ($validator->fails()) {
@@ -517,7 +532,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return false;
         }
 
-        app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        try {
+            app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        } catch (MissingColumnsException $e) {
+            $this->dispatch('tardis-toast', message: __('tardis::bread.fields_required_by_database', ['fields' => implode(', ', $e->columns)]), type: 'error');
+
+            return false;
+        }
+
         unset($this->listing);
         $this->dispatch('tardis-toast', message: __('tardis::bread.item_updated'), type: 'success');
 
@@ -693,15 +715,21 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
 
         // All or nothing: a record that vanished or a refused permission
         // half-way must not leave the first rows changed and the rest not.
-        $done = DB::transaction(function () use ($action, $keys) {
-            $done = 0;
+        try {
+            $done = DB::transaction(function () use ($action, $keys) {
+                $done = 0;
 
-            foreach ($keys as $id) {
-                $done += (int) $this->perform($action, $this->findRecord($id));
-            }
+                foreach ($keys as $id) {
+                    $done += (int) $this->perform($action, $this->findRecord($id));
+                }
 
-            return $done;
-        });
+                return $done;
+            });
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
 
         $this->clearSelection();
 

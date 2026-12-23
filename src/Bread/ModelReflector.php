@@ -23,6 +23,7 @@ class ModelReflector
 
         return [
             'table' => $model->getTable(),
+            'key' => $model->getKeyName(),
             'fillable' => $model->getFillable(),
             'dates' => $model->getDates(),
             'casts' => $model->getCasts(),
