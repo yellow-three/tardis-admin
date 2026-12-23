@@ -797,3 +797,22 @@ test('builder keeps validation_messages on a field through save', function () {
         'max' => ['en' => 'Too long.', 'tr' => 'Çok uzun.'],
     ]);
 });
+
+test('the slug hint wraps instead of widening the builder on a phone', function () {
+    $source = new JsonBreadSource($this->breadPath);
+    app()->instance(JsonBreadSource::class, $source);
+    $source->save([
+        'slug' => 'bread-builder-test',
+        'model' => BreadBuilderTestModel::class,
+        'name' => 'Bread Builder Test',
+        'name_plural' => 'Bread Builder Test Models',
+        'fields' => [
+            ['name' => 'name', 'type' => 'text', 'label' => 'Name'],
+        ],
+    ]);
+
+    $html = Livewire::test('tardis::pages.bread-builder', ['slug' => 'bread-builder-test'])->html();
+
+    expect($html)->toContain(__('tardis::builder.generated_from_the_plural_name_until_09c2'))
+        ->and($html)->toMatch('/<span class="text-base-content\/50 whitespace-pre-wrap break-all">\s*'.preg_quote(__('tardis::builder.generated_from_the_plural_name_until_09c2'), '/').'/s');
+});

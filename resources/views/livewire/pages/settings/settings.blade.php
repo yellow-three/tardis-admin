@@ -33,13 +33,13 @@
     </template>
 
     <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold">{{ __('tardis::settings.settings') }}</h1>
             <p class="text-base-content/60 mt-1">{{ __('tardis::settings.manage_your_application_configuration') }}</p>
         </div>
 
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <div class="relative">
                 <x-tardis::icon name="magnifying-glass" class="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
                 <input type="text" wire:model.live.debounce.300ms="search" class="input input-sm ps-10 w-64" placeholder="{{ __('tardis::settings.search_settings') }}" />

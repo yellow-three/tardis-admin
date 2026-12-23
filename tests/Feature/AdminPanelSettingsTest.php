@@ -123,3 +123,10 @@ test('a value changed from the preset is used', function () {
 
     expect($html)->toContain('Acme Console')->not->toContain('calc(var(--spacing)');
 });
+
+test('the settings header actions wrap on a phone', function () {
+    $html = $this->get('/admin/settings')->assertOk()->getContent();
+
+    expect($html)->toContain('class="flex flex-wrap items-center justify-between gap-4 mb-6"')
+        ->and($html)->toContain('class="flex flex-wrap gap-2"');
+});
