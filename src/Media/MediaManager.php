@@ -564,6 +564,17 @@ class MediaManager
             return $this->getUniqueFileName($file, $path);
         }
 
+        $this->assertTemplateTokensAreKnown($template);
+
+        $result = $this->substituteTemplateTokens($template, $base, $originalName, $extension);
+        $this->assertResolvedFilenameIsSafe($result);
+        $result = $this->ensureUploadedExtension($result, $extension);
+
+        return $this->uniqueTemplateName($result, $extension, $path);
+    }
+
+    protected function assertTemplateTokensAreKnown(string $template): void
+    {
         // Every token must be on the allow-list, checked before substitution
         // so substituted values are never re-scanned as tokens.
         if (preg_match_all('/\{([^{}]*)\}/', $template, $matches) > 0) {
@@ -573,7 +584,10 @@ class MediaManager
                 }
             }
         }
+    }
 
+    protected function substituteTemplateTokens(string $template, string $base, string $originalName, string $extension): string
+    {
         $result = str_replace(
             ['{name}', '{filename}', '{ext}', '{uid}'],
             [$base, $originalName, ltrim($extension, '.'), (string) (auth()->id() ?? 'guest')],
@@ -584,18 +598,24 @@ class MediaManager
             return now()->format($m[1]);
         }, $result);
 
-        $result = preg_replace_callback('/\{random:(\d+)\}/', function ($m) {
-            $n = (int) $m[1];
-            $n = max(1, min($n, 64));
-            $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-            $rand = '';
-            for ($i = 0; $i < $n; $i++) {
-                $rand .= $chars[random_int(0, strlen($chars) - 1)];
-            }
-
-            return $rand;
+        return preg_replace_callback('/\{random:(\d+)\}/', function ($m) {
+            return $this->randomToken(max(1, min((int) $m[1], 64)));
         }, $result);
+    }
 
+    protected function randomToken(int $length): string
+    {
+        $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        $token = '';
+        for ($i = 0; $i < $length; $i++) {
+            $token .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+
+        return $token;
+    }
+
+    protected function assertResolvedFilenameIsSafe(string $result): void
+    {
         // Validate the substituted result: the values that went in are not
         // trusted, so the same rules the template got are applied to the output.
         if (str_contains($result, "\0")) {
@@ -613,7 +633,10 @@ class MediaManager
         if (in_array('..', explode('/', str_replace('\\', '/', $result)), true)) {
             throw new InvalidArgumentException('Filename cannot contain ".." path segments');
         }
+    }
 
+    protected function ensureUploadedExtension(string $result, string $extension): string
+    {
         // The stored file always keeps the uploaded file's extension: a template
         // decides the name, never the type, so "{name}-{ext}" cannot leave a
         // file ending in "-png" and a template cannot produce "x.php".
@@ -625,6 +648,11 @@ class MediaManager
             $result = substr($result, 0, -strlen($extension));
         }
 
+        return $result;
+    }
+
+    protected function uniqueTemplateName(string $result, string $extension, string $path): string
+    {
         $storage = Storage::disk($this->disk);
         $count = 0;
         $candidate = $result;
