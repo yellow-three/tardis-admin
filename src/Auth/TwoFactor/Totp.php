@@ -36,9 +36,10 @@ final class Totp
         return str_pad((string) ($value % (10 ** self::DIGITS)), self::DIGITS, '0', STR_PAD_LEFT);
     }
 
+    /** The step of $time, or of the application clock (which tests can freeze). */
     public static function currentStep(?int $time = null): int
     {
-        return intdiv($time ?? time(), self::STEP);
+        return intdiv($time ?? (int) now()->getTimestamp(), self::STEP);
     }
 
     /**

@@ -291,6 +291,9 @@ afterEach(function () {
 });
 
 test('P11 a custom authentication plugin finishes two factor on its own guard', function () {
+    // A code is only valid around its own 30-second step: hold the clock still.
+    $this->freezeTime();
+
     secUserSchema();
     $this->artisan('migrate');
     secUseAuthPlugin();
