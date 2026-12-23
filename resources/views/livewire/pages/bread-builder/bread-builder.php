@@ -9,14 +9,19 @@ use Tardis\Bread\BreadManager;
 use Tardis\Bread\Builder\BuilderLabels;
 use Tardis\Bread\Builder\BuilderReview;
 use Tardis\Bread\Builder\DefinitionGuard;
+use Tardis\Bread\Builder\FieldTypeGroups;
 use Tardis\Bread\Builder\RelationFieldFactory;
 use Tardis\Bread\DefinitionHealth;
+use Tardis\Bread\Livewire\ArrangesBuilderLayout;
+use Tardis\Bread\Livewire\EditsFieldOptions;
 use Tardis\Bread\ModelReflector;
 use Tardis\Bread\ReservedSlugs;
 use Tardis\Formfields\FormfieldManager;
 
 new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.admin')] class extends Component
 {
+    use ArrangesBuilderLayout, EditsFieldOptions;
+
     public int $step = 1;
 
     public string $slug = '';
@@ -78,20 +83,6 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
      * field name. Persisted as `layout['legends']`.
      */
     public array $layoutLegends = [];
-
-    /**
-     * Field name whose options are shown in the slide-in drawer.
-     */
-    public ?string $drawerField = null;
-
-    /** Options textarea content for the open drawer (value:Label lines). */
-    public string $optionsText = '';
-
-    /** Validation rules textarea content for the open drawer (one rule per line). */
-    public string $rulesText = '';
-
-    /** JSON object textarea content for the remaining field definition keys. */
-    public string $moreSettingsJson = '{}';
 
     /**
      * User-defined display order for the step 2 field table.
@@ -193,12 +184,10 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
                 $this->orderDirection = $bread->orderDirection ?? 'asc';
                 $this->orderDisplayColumn = $bread->orderDisplayColumn;
                 $this->softDelete = $bread->softDelete;
-                $this->browseColumns = $bread->layout['browse'] ?? $bread->layout['list'] ?? [];
+                $this->loadLayout($bread->layout);
                 $this->editTabs = $bread->layout['edit'] ?? [];
-                $this->readLayout = $bread->layout['read'] ?? $bread->layout['view'] ?? [];
                 $this->listLayout = $bread->layout['list'] ?? $bread->layout['browse'] ?? [];
                 $this->viewLayout = $bread->layout['view'] ?? $bread->layout['read'] ?? [];
-                $this->fieldOrder = $bread->layout['field_order'] ?? [];
                 $this->layoutWidths = $bread->layout['widths'] ?? [];
                 $this->layoutLegends = $bread->layout['legends'] ?? [];
                 $this->components = $bread->components;
@@ -272,6 +261,9 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
     public function save(): void
     {
         if ($this->getErrorBag()->has('moreSettingsJson')) {
+            // The drawer that shows the error may be closed by now.
+            $this->dispatch('tardis-toast', message: $this->getErrorBag()->first('moreSettingsJson'), type: 'error');
+
             return;
         }
 
@@ -338,55 +330,10 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         $this->redirect(route('tardis.builder.index'), navigate: true);
     }
 
-    /**
-     * Field type groups for the step 2 type select, including every type
-     * registered in FormfieldManager and any current field type not in a
-     * standard group (under "Other"), so opening and saving never changes a
-     * type silently.
-     *
-     * @return array<string, list<string>>
-     */
+    /** @return array<string, list<string>> */
     public function fieldGroups(): array
     {
-        $groups = [
-            __('tardis::builder.groups.text') => ['text', 'textarea', 'rich_text', 'markdown', 'code_editor', 'slug', 'password', 'color', 'hidden'],
-            __('tardis::builder.groups.numbers') => ['number', 'slider', 'coordinates'],
-            __('tardis::builder.groups.choice') => ['select', 'select_multiple', 'radio', 'checkbox', 'toggle', 'tags'],
-            __('tardis::builder.groups.date_time') => ['date', 'datetime', 'time'],
-            __('tardis::builder.groups.file') => ['file', 'image', 'media_picker'],
-            __('tardis::builder.groups.structured') => ['repeater', 'simple_array'],
-            __('tardis::builder.groups.relations') => ['belongs_to', 'has_one', 'belongs_to_many', 'has_many'],
-        ];
-
-        $known = [];
-
-        foreach ($groups as $types) {
-            foreach ($types as $type) {
-                $known[$type] = true;
-            }
-        }
-
-        $extra = [];
-
-        foreach (array_keys(app(FormfieldManager::class)->types()) as $type) {
-            if (! isset($known[$type]) && ! in_array($type, $extra, true)) {
-                $extra[] = $type;
-            }
-        }
-
-        foreach ($this->fieldConfig as $field) {
-            $type = $field['type'] ?? null;
-
-            if (is_string($type) && $type !== '' && ! isset($known[$type]) && ! in_array($type, $extra, true)) {
-                $extra[] = $type;
-            }
-        }
-
-        if ($extra !== []) {
-            $groups[__('tardis::builder.groups.other')] = $extra;
-        }
-
-        return $groups;
+        return FieldTypeGroups::for($this->fieldConfig);
     }
 
     public function getModelOptions(): array
@@ -637,328 +584,6 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
     // Read layout
     // ---------------------------------------------------------------------
 
-    public function toggleReadField(string $key): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $layout = array_values(array_filter(
-            $this->readLayout,
-            fn ($name) => $name !== $key
-        ));
-
-        if (in_array($key, $this->readLayout, true)) {
-            $this->readLayout = $layout;
-
-            return;
-        }
-
-        $layout[] = $key;
-        $this->readLayout = $layout;
-    }
-
-    public function moveReadField(string $key, int $delta): void
-    {
-        $layout = array_values($this->readLayout);
-        $index = array_search($key, $layout, true);
-
-        if ($index === false) {
-            return;
-        }
-
-        $target = $index + $delta;
-
-        if ($target < 0 || $target >= count($layout)) {
-            return;
-        }
-
-        [$layout[$index], $layout[$target]] = [$layout[$target], $layout[$index]];
-
-        $this->readLayout = $layout;
-    }
-
-    public function setFieldWidth(string $key, int $span): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $this->layoutWidths[$key] = max(1, min(6, $span));
-    }
-
-    /** Field definition keys the drawer and field table already control. */
-    protected const DRAWER_CONTROLLED_KEYS = [
-        'name', 'type', 'label', 'required', 'browse', 'read', 'edit', 'add',
-        'validation', 'help', 'placeholder', 'default', 'strip_tags',
-        'display_length', 'options', 'searchable',
-    ];
-
-    /** Field types whose options are edited as value:Label lines. */
-    protected const OPTION_TYPES = ['select', 'radio', 'select_multiple', 'checkbox'];
-
-    public function openFieldOptions(string $key): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $this->drawerField = $key;
-        $field = (array) $this->fieldConfig[$key];
-
-        $this->optionsText = $this->serializeOptions((array) ($field['options'] ?? []));
-        $this->rulesText = implode("\n", array_map('strval', (array) ($field['validation'] ?? [])));
-        $this->moreSettingsJson = $this->encodeMoreSettings($field);
-
-        $this->resetErrorBag(['optionsText', 'rulesText', 'moreSettingsJson']);
-        $this->dispatch('toggle-slide-in', open: true);
-    }
-
-    public function updatedOptionsText(): void
-    {
-        $key = $this->drawerField;
-
-        if ($key === null || ! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        if (! in_array($this->fieldConfig[$key]['type'] ?? null, self::OPTION_TYPES, true)) {
-            return;
-        }
-
-        $this->fieldConfig[$key]['options'] = $this->parseOptionsText($this->optionsText);
-    }
-
-    public function updatedRulesText(): void
-    {
-        $key = $this->drawerField;
-
-        if ($key === null || ! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $rules = [];
-
-        foreach (preg_split('/\r\n|\r|\n/', $this->rulesText) ?: [] as $line) {
-            $line = trim($line);
-
-            if ($line !== '') {
-                $rules[] = $line;
-            }
-        }
-
-        $this->fieldConfig[$key]['validation'] = $rules;
-    }
-
-    public function updatedMoreSettingsJson(): void
-    {
-        $key = $this->drawerField;
-
-        if ($key === null || ! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $json = trim($this->moreSettingsJson);
-
-        if ($json === '') {
-            $json = '{}';
-        }
-
-        try {
-            $decoded = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            $this->addError('moreSettingsJson', __('tardis::builder.invalid_json_object'));
-
-            return;
-        }
-
-        if (! $decoded instanceof \stdClass) {
-            $this->addError('moreSettingsJson', __('tardis::builder.invalid_json_object'));
-
-            return;
-        }
-
-        $extras = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        unset($extras['name'], $extras['type']);
-
-        $this->resetErrorBag('moreSettingsJson');
-        $this->fieldConfig[$key] = $this->mergeMoreSettings((array) $this->fieldConfig[$key], (array) $extras);
-    }
-
-    public function hasValidationRule(string $key, string $rule): bool
-    {
-        $rules = array_map('strval', (array) ($this->fieldConfig[$key]['validation'] ?? []));
-
-        if ($rule === 'max') {
-            foreach ($rules as $existing) {
-                if ($existing === 'max' || str_starts_with($existing, 'max:')) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        return in_array($rule, $rules, true);
-    }
-
-    public function toggleValidationRule(string $key, string $rule): void
-    {
-        if (! isset($this->fieldConfig[$key])) {
-            return;
-        }
-
-        $rules = array_values(array_map('strval', (array) ($this->fieldConfig[$key]['validation'] ?? [])));
-
-        if ($rule === 'max') {
-            $hasMax = false;
-            foreach ($rules as $existing) {
-                if ($existing === 'max' || str_starts_with($existing, 'max:')) {
-                    $hasMax = true;
-                    break;
-                }
-            }
-
-            if ($hasMax) {
-                $rules = array_values(array_filter(
-                    $rules,
-                    fn (string $existing) => $existing !== 'max' && ! str_starts_with($existing, 'max:')
-                ));
-            } else {
-                $rules[] = 'max:255';
-            }
-        } elseif (in_array($rule, $rules, true)) {
-            $rules = array_values(array_filter($rules, fn (string $existing) => $existing !== $rule));
-        } else {
-            $rules[] = $rule;
-        }
-
-        $this->fieldConfig[$key]['validation'] = $rules;
-
-        if ($this->drawerField === $key) {
-            $this->rulesText = implode("\n", $rules);
-        }
-    }
-
-    /**
-     * @param  array<int|string, mixed>  $options
-     */
-    protected function serializeOptions(array $options): string
-    {
-        $lines = [];
-
-        foreach ($options as $value => $label) {
-            $value = (string) $value;
-            $label = is_scalar($label) ? (string) $label : (string) json_encode($label, JSON_UNESCAPED_UNICODE);
-
-            $lines[] = ($value === $label || $value === '') ? $label : $value.':'.$label;
-        }
-
-        return implode("\n", $lines);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function parseOptionsText(string $text): array
-    {
-        $options = [];
-
-        foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $line) {
-            $line = trim($line);
-
-            if ($line === '') {
-                continue;
-            }
-
-            $position = strpos($line, ':');
-
-            if ($position === false) {
-                $options[$line] = $line;
-
-                continue;
-            }
-
-            $value = trim(substr($line, 0, $position));
-            $label = trim(substr($line, $position + 1));
-
-            if ($value === '') {
-                $value = $label;
-            }
-
-            if ($label === '') {
-                $label = $value;
-            }
-
-            $options[$value] = $label;
-        }
-
-        return $options;
-    }
-
-    /**
-     * @param  array<string, mixed>  $field
-     */
-    protected function encodeMoreSettings(array $field): string
-    {
-        $extras = [];
-
-        foreach ($field as $key => $value) {
-            if (! in_array((string) $key, self::DRAWER_CONTROLLED_KEYS, true)) {
-                $extras[$key] = $value;
-            }
-        }
-
-        return (string) json_encode((object) $extras, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    }
-
-    /**
-     * Merge the JSON extras back into the field, keeping existing key order
-     * and refusing to change name or type.
-     *
-     * @param  array<string, mixed>  $field
-     * @param  array<string, mixed>  $extras
-     * @return array<string, mixed>
-     */
-    protected function mergeMoreSettings(array $field, array $extras): array
-    {
-        unset($extras['name'], $extras['type']);
-
-        $result = [];
-
-        foreach ($field as $key => $value) {
-            if (in_array((string) $key, self::DRAWER_CONTROLLED_KEYS, true)) {
-                $result[$key] = $value;
-            } elseif (array_key_exists($key, $extras)) {
-                $result[$key] = $extras[$key];
-            }
-        }
-
-        foreach ($extras as $key => $value) {
-            if (! array_key_exists($key, $result) && ! in_array((string) $key, self::DRAWER_CONTROLLED_KEYS, true)) {
-                $result[$key] = $value;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Drop layout-map entries whose field no longer exists, so stale keys
-     * never survive a save after fields were re-detected.
-     *
-     * @param  array<string, mixed>  $map
-     * @return array<string, mixed>
-     */
-    protected function pruneLayoutMap(array $map): array
-    {
-        return array_filter(
-            $map,
-            fn ($value, $key) => isset($this->fieldConfig[$key]) && $value !== '' && $value !== null,
-            ARRAY_FILTER_USE_BOTH
-        );
-    }
-
     // ---------------------------------------------------------------------
     // Icon picker
     // ---------------------------------------------------------------------
@@ -1085,66 +710,5 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         $this->modelTable = (string) ($analysis['table'] ?? '');
         $this->modelHasSoftDeletes = (bool) ($analysis['softDelete'] ?? false);
         $this->modelHasTimestamps = (bool) ($analysis['timestamps'] ?? true);
-    }
-
-    /**
-     * Fill in any layout entries the user has not visited yet, so a BREAD
-     * saved straight from step 1 still carries a complete layout.
-     */
-    protected function hydrateLayoutDefaults(?string $appendField = null): void
-    {
-        $visibleKeys = $this->orderedFieldKeys();
-
-        if ($appendField !== null
-            && isset($this->fieldConfig[$appendField])
-            && ($this->fieldConfig[$appendField]['read'] ?? true)
-            && ! in_array($appendField, $this->readLayout, true)) {
-            $this->readLayout[] = $appendField;
-        }
-
-        if ($this->fieldOrder === []) {
-            $this->fieldOrder = array_keys($this->fieldConfig);
-            $visibleKeys = $this->fieldOrder;
-        }
-
-        if ($this->readLayout === []) {
-            $this->readLayout = array_values(array_filter(
-                $visibleKeys,
-                fn ($key) => (bool) ($this->fieldConfig[$key]['read'] ?? true)
-            ));
-        }
-
-        $browse = [];
-
-        // Keep the loaded map's key order; fill effective defaults for any
-        // key that was not stored yet, then append new fields.
-        foreach ($this->browseColumns as $key => $config) {
-            if (! array_key_exists($key, $this->fieldConfig)) {
-                continue;
-            }
-            $browse[$key] = $this->browseEntry($key, is_array($config) ? $config : []);
-        }
-
-        foreach ($visibleKeys as $key) {
-            if (! isset($browse[$key])) {
-                $browse[$key] = $this->browseEntry($key, []);
-            }
-        }
-
-        $this->browseColumns = $browse;
-    }
-
-    /**
-     * @param  array<string, mixed>  $entry
-     * @return array<string, mixed>
-     */
-    protected function browseEntry(string $key, array $entry): array
-    {
-        $defaultSearchable = $key === $this->searchKey || (bool) ($this->fieldConfig[$key]['searchable'] ?? false);
-        $entry['visible'] = (bool) ($entry['visible'] ?? ($this->fieldConfig[$key]['browse'] ?? true));
-        $entry['sortable'] = (bool) ($entry['sortable'] ?? true);
-        $entry['searchable'] = (bool) ($entry['searchable'] ?? $defaultSearchable);
-
-        return $entry;
     }
 };

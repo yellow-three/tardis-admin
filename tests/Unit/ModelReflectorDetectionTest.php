@@ -141,9 +141,12 @@ test('getFields marks required from schema only when NOT NULL without default an
 });
 
 test('getFields tolerates missing table', function () {
-    $model = new class extends Model {
+    $model = new class extends Model
+    {
         protected $table = 'no_such_table_xyz';
+
         protected $guarded = [];
+
         protected $fillable = ['name'];
     };
 
@@ -161,7 +164,8 @@ test('getRelationships never calls a zero-argument method that has side effects'
         $table->foreignId('parent_id')->nullable();
     });
 
-    $class = new class extends Model {
+    $class = new class extends Model
+    {
         protected $table = 'reflector_side_effect_rows';
 
         protected $guarded = [];
@@ -173,12 +177,12 @@ test('getRelationships never calls a zero-argument method that has side effects'
         public function cleanup(): void
         {
             self::$ran = true;
-            static::query()->where('id', '>', 0)->update(['name' => 'changed']);
+            self::query()->where('id', '>', 0)->update(['name' => 'changed']);
         }
 
         public function children()
         {
-            return $this->hasMany(static::class, 'parent_id');
+            return $this->hasMany(self::class, 'parent_id');
         }
     };
 
@@ -206,7 +210,8 @@ test('getFields maps a BackedEnum cast to select options from its cases', functi
         $table->string('state');
     });
 
-    $model = new class extends Model {
+    $model = new class extends Model
+    {
         protected $table = 'reflector_enum_items';
 
         protected $guarded = [];
@@ -225,4 +230,14 @@ test('getFields maps a BackedEnum cast to select options from its cases', functi
         ]);
 
     Schema::dropIfExists('reflector_enum_items');
+});
+
+test('enum options keep the case and quotes of the stored values', function () {
+    $guess = ModelReflector::guessField('status', [], [
+        'type' => "enum('Draft','In Review','it''s')",
+        'type_name' => 'enum',
+    ]);
+
+    expect($guess['type'])->toBe('select')
+        ->and(array_keys($guess['options']))->toBe(['Draft', 'In Review', "it's"]);
 });

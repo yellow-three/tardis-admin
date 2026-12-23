@@ -12,6 +12,7 @@ use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadLayoutResolver;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
 use Tardis\Bread\RecordHistory;
+use Tardis\Bread\RelationCell;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
 
@@ -46,6 +47,11 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
     public function bread(): array
     {
         return $this->breadArray();
+    }
+
+    public function render()
+    {
+        return $this->view()->layoutData(['title' => $this->definition()->resolvedName()]);
     }
 
     public function mount(string $slug, int|string $id): void
@@ -89,7 +95,7 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
      */
     public function relationCell(Model $row, array $field): array
     {
-        return \Tardis\Bread\RelationCell::make($row, $field);
+        return RelationCell::make($row, $field);
     }
 
     /**
@@ -109,7 +115,9 @@ new #[Title('tardis::shell.titles.view')] #[Layout('tardis::layouts.admin')] cla
 
     public function canRevert(): bool
     {
-        return app(BreadAuthorization::class)->allows('edit', $this->slug);
+        $record = $this->definition()->query()->findOrFail($this->id);
+
+        return app(BreadAuthorization::class)->allows('edit', $this->slug, $record);
     }
 
     /** Put back the values one update replaced; the undo is logged as an update. */

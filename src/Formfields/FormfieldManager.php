@@ -151,55 +151,125 @@ class FormfieldManager
         $fields = [];
 
         foreach ($definitions as $definition) {
-            $type = $definition['type'];
-            $name = $definition['name'];
-            // A definition without a label is shown as a readable name, not the raw column.
-            $label = $definition['label'] ?? null;
-
-            // An empty locale map resolves to nothing, so it falls back too.
-            if ($label === null || $label === '' || $label === []) {
-                $label = ucfirst(str_replace(['_', '-'], ' ', (string) $name));
-            }
-
-            $field = $this->make($type, $name, $label);
-
-            if (isset($definition['rules'])) {
-                $field->rules($definition['rules']);
-            }
-
-            if (isset($definition['default']) && $definition['default'] !== '') {
-                $field->default($definition['default']);
-            }
-
-            if (isset($definition['placeholder']) && $definition['placeholder'] !== '') {
-                $field->placeholder($definition['placeholder']);
-            }
-
-            // "description" is Voyager's name for the same thing.
-            $help = $definition['help'] ?? $definition['description'] ?? null;
-
-            if (is_string($help) && $help !== '') {
-                $field->help($help);
-            }
-
-            if (isset($definition['width'])) {
-                $field->width($definition['width']);
-            }
-
-            $field->configure($definition);
-
-            if (isset($definition['translatable'])) {
-                $field->translatable((bool) $definition['translatable']);
-            }
-
-            if (isset($definition['locales'])) {
-                $field->locales((array) $definition['locales']);
-            }
-
-            $fields[] = $field;
+            $fields[] = $this->makeConfiguredField($definition);
         }
 
         return $fields;
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    private function makeConfiguredField(array $definition): Formfield
+    {
+        $type = $definition['type'];
+        $name = $definition['name'];
+        // A definition without a label is shown as a readable name, not the raw column.
+        $label = $definition['label'] ?? null;
+
+        // An empty locale map resolves to nothing, so it falls back too.
+        if ($label === null || $label === '' || $label === []) {
+            $label = ucfirst(str_replace(['_', '-'], ' ', (string) $name));
+        }
+
+        $field = $this->make($type, $name, $label);
+        $rules = $this->rulesForDefinition($definition);
+
+        if ($rules !== []) {
+            $field->rules($rules);
+        }
+
+        $this->applyDefinition($field, $definition);
+
+        return $field;
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     */
+    private function applyDefinition(Formfield $field, array $definition): void
+    {
+        if (isset($definition['default']) && $definition['default'] !== '') {
+            $field->default($definition['default']);
+        }
+
+        if (isset($definition['placeholder']) && $definition['placeholder'] !== '') {
+            $field->placeholder($definition['placeholder']);
+        }
+
+        // "description" is Voyager's name for the same thing.
+        $help = $definition['help'] ?? $definition['description'] ?? null;
+
+        if (is_string($help) && $help !== '') {
+            $field->help($help);
+        }
+
+        if (isset($definition['width'])) {
+            $field->width($definition['width']);
+        }
+
+        $field->configure($definition);
+
+        if (isset($definition['translatable'])) {
+            $field->translatable((bool) $definition['translatable']);
+        }
+
+        if (isset($definition['locales'])) {
+            $field->locales((array) $definition['locales']);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array<int, mixed>
+     */
+    private function rulesForDefinition(array $definition): array
+    {
+        $rules = $this->normalizeRules($definition['rules'] ?? $definition['validation'] ?? []);
+
+        if (empty($definition['required']) || in_array('nullable', $rules, true)) {
+            return $rules;
+        }
+
+        $fieldType = (string) ($definition['type'] ?? '');
+        $boolean = in_array($fieldType, ['toggle', 'checkbox'], true) && empty($definition['options']);
+
+        if (! $boolean && ! in_array('required', $rules, true)) {
+            array_unshift($rules, 'required');
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Keep non-string rules (Rule objects, closures) exactly as the host gave
+     * them; trim string rules and drop blank ones.
+     *
+     * @return array<int, mixed>
+     */
+    private function normalizeRules(mixed $rules): array
+    {
+        if (is_string($rules)) {
+            $rules = explode('|', $rules);
+        }
+
+        $result = [];
+
+        foreach ((array) $rules as $rule) {
+            if (! is_string($rule)) {
+                $result[] = $rule;
+
+                continue;
+            }
+
+            $rule = trim($rule);
+
+            if ($rule !== '') {
+                $result[] = $rule;
+            }
+        }
+
+        return $result;
     }
 
     public function resolveType(string $type): ?string

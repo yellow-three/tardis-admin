@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
-use Tardis\Formfields\Concerns\FormatsTemporal;
+use DateTimeInterface;
+use Illuminate\Support\Carbon;
+use Tardis\Formfields\Concerns\ParsesDates;
 use Tardis\Formfields\Formfield;
 
 class DateTimeField extends Formfield
 {
-    use FormatsTemporal;
+    use ParsesDates;
 
     protected array $configurable = ['with_time' => 'withTime'];
 
@@ -37,6 +39,27 @@ class DateTimeField extends Formfield
         return 'tardis::formfields.datetime';
     }
 
+    public function add(mixed $value): mixed
+    {
+        return $this->edit($value);
+    }
+
+    public function edit(mixed $value): mixed
+    {
+        return $this->formatTemporal($value, fn (DateTimeInterface $date): string => $this->formatValue($date));
+    }
+
+    protected function formatValue(DateTimeInterface $value): string
+    {
+        if (! $this->withTime) {
+            return $value->format('Y-m-d');
+        }
+
+        return ((int) $value->format('s') === 0)
+            ? $value->format('Y-m-d\TH:i')
+            : $value->format('Y-m-d\TH:i:s');
+    }
+
     protected function extraViewData(): array
     {
         return [
@@ -46,7 +69,9 @@ class DateTimeField extends Formfield
 
     public function browse(mixed $value): mixed
     {
-        return $this->formatTemporal($value, $this->withTime ? 'Y-m-d H:i' : 'Y-m-d', true);
+        return $this->formatTemporal($value, fn (DateTimeInterface $date): string => Carbon::instance($date)
+            ->setTimezone((string) config('app.timezone', 'UTC'))
+            ->format($this->withTime ? 'Y-m-d H:i' : 'Y-m-d'));
     }
 
     public function read(mixed $value): mixed

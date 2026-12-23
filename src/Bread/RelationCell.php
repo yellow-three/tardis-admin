@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tardis\Bread;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * Builds the related-record labels a listing or detail cell shows. Both
@@ -15,9 +16,10 @@ final class RelationCell
 {
     /**
      * @param  array<string, mixed>  $field
+     * @param  Collection<int, Model>|null  $related  the row's visible related records when the caller resolved them for the whole page
      * @return array{items: array<int, array{label: string, url: ?string}>, more: int}
      */
-    public static function make(Model $row, array $field): array
+    public static function make(Model $row, array $field, ?Collection $related = null): array
     {
         $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
 
@@ -25,7 +27,7 @@ final class RelationCell
             return ['items' => [], 'more' => 0];
         }
 
-        $related = RelatedRecords::visible(
+        $related ??= RelatedRecords::visible(
             $row,
             $relation,
             isset($field['model']) ? (string) $field['model'] : null

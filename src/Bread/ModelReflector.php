@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tardis\Formfields\FormfieldManager;
@@ -27,6 +28,7 @@ class ModelReflector
 
         return [
             'table' => $model->getTable(),
+            'key' => $model->getKeyName(),
             'fillable' => $model->getFillable(),
             'dates' => $model->getDates(),
             'casts' => $model->getCasts(),
@@ -174,28 +176,21 @@ class ModelReflector
             return ['type' => 'toggle', 'options' => []];
         }
 
-        if (str_starts_with($full, 'enum(') || $type === 'enum') {
+        // Values are read from the unchanged type: enum('Draft') stores "Draft".
+        if (str_contains($full, 'enum')
+            && preg_match_all("/'((?:[^'\\\\]|\\\\.|'')*)'/", (string) ($column['type'] ?? ''), $matches)) {
             $options = [];
-            if (preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $full, $matches)) {
-                foreach ($matches[1] as $value) {
-                    $value = stripcslashes($value);
-                    $options[$value] = Str::headline(str_replace(['_', '-'], ' ', $value));
-                }
+
+            foreach ($matches[1] as $value) {
+                $value = stripslashes(str_replace("''", "'", $value));
+                $options[$value] = Str::headline($value);
             }
 
             return ['type' => 'select', 'options' => $options];
         }
 
-        // Some drivers expose enum values differently; fall back to parsing the raw type string.
-        if (str_contains($full, 'enum') && preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $full, $matches)) {
-            $options = [];
-            foreach ($matches[1] as $value) {
-                $value = stripcslashes($value);
-                $options[$value] = Str::headline(str_replace(['_', '-'], ' ', $value));
-            }
-            if ($options !== []) {
-                return ['type' => 'select', 'options' => $options];
-            }
+        if ($type === 'enum') {
+            return ['type' => 'select', 'options' => []];
         }
 
         $mapped = match (true) {
@@ -297,7 +292,7 @@ class ModelReflector
             }
 
             $columns = $schema->getColumns($table);
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             return [];
         }
 

@@ -300,11 +300,7 @@
                             </label>
                             <input type="text" wire:model="slug" class="input font-mono" placeholder="{{ __('tardis::builder.e_g_posts') }}" />
                             @unless ($focusMode)
-                                <label class="label">
-                                    <span class="text-base-content/50">
-                                        {{ __('tardis::builder.generated_from_the_plural_name_until_09c2') }}
-                                    </span>
-                                </label>
+                                <p class="mt-1 text-sm text-base-content/50">{{ __('tardis::builder.generated_from_the_plural_name_until_09c2') }}</p>
                             @endunless
                         </div>
 

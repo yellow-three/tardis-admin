@@ -13,6 +13,7 @@ use Tardis\Contracts\Plugins\Features\Provider\CSS;
 use Tardis\Contracts\Plugins\Features\Provider\JS;
 use Tardis\Plugins\PluginManager;
 use Tardis\State\DatabaseStateStore;
+use Tardis\Support\SchemaState;
 use Tardis\Support\UserKey;
 use Tardis\Theme\ThemeManager;
 
@@ -34,6 +35,10 @@ final class DoctorReport
 
     public static function run(): self
     {
+        // A report always sees the current schema: forget the request's
+        // cached table listing so the CLI and the page agree.
+        app(SchemaState::class)->forget();
+
         $checks = [
             self::guard('PHP version', self::checkPhpVersion(...)),
             self::guard('Laravel version', self::checkLaravelVersion(...)),
@@ -46,6 +51,7 @@ final class DoctorReport
             self::guard('Authorization plugin', self::checkAuthorization(...)),
             self::guard('Themes', self::checkThemes(...)),
             self::guard('Plugins', self::checkPlugins(...)),
+            self::guard('API auth', self::checkApiAuth(...)),
             self::guard('BREAD definitions', self::checkBread(...)),
         ];
 
@@ -176,7 +182,7 @@ final class DoctorReport
             'tardis_media',
         ];
 
-        $missing = array_values(array_filter($tables, fn (string $table) => ! Schema::hasTable($table)));
+        $missing = array_values(array_filter($tables, fn (string $table) => ! app(SchemaState::class)->hasTable($table)));
 
         if ($missing !== []) {
             return CheckResult::fail(
@@ -199,7 +205,7 @@ final class DoctorReport
             return CheckResult::ok('State store', 'File driver: settings, menus and BREAD definitions are kept under storage/tardis on this server.');
         }
 
-        if (! Schema::connection(config('tardis.state.connection'))->hasTable(DatabaseStateStore::TABLE)) {
+        if (! app(SchemaState::class)->hasTable(DatabaseStateStore::TABLE, config('tardis.state.connection'))) {
             return CheckResult::fail('State store', 'tardis.state.driver is "database" but the tardis_state table is missing.', 'Run php artisan migrate, then php artisan tardis:state:copy --to=database.');
         }
 
@@ -237,7 +243,7 @@ final class DoctorReport
         $wrong = [];
 
         foreach (UserKey::COLUMNS as $table => [$column]) {
-            if (Schema::hasTable($table) && Schema::hasColumn($table, $column) && ! UserKey::matches($table, $column, $type)) {
+            if (app(SchemaState::class)->hasTable($table) && Schema::hasColumn($table, $column) && ! UserKey::matches($table, $column, $type)) {
                 $wrong[] = $table.'.'.$column;
             }
         }
@@ -349,6 +355,54 @@ final class DoctorReport
         return CheckResult::ok('Plugins', $enabled->count().' plugin(s) enabled and resolvable.');
     }
 
+    /**
+     * The JSON API middleware names the guard that signs requests in. With
+     * TARDIS_API=true and the shipped auth:sanctum default, an install without
+     * laravel/sanctum answers every API call with a 500 "Auth guard [sanctum]
+     * is not defined"; report that before it reaches a client.
+     */
+    private static function checkApiAuth(): CheckResult
+    {
+        if (! config('tardis.api.enabled', false)) {
+            return CheckResult::ok('API auth', 'The JSON API is disabled; its auth guards are not needed.');
+        }
+
+        $configured = array_keys((array) config('auth.guards', []));
+        $missing = [];
+
+        foreach ((array) config('tardis.api.middleware', []) as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+
+            $middleware = trim($middleware);
+
+            if (! str_starts_with($middleware, 'auth:')) {
+                continue;
+            }
+
+            foreach (explode(',', substr($middleware, 5)) as $guard) {
+                $guard = trim($guard);
+
+                if ($guard !== '' && ! in_array($guard, $configured, true)) {
+                    $missing[$guard] = true;
+                }
+            }
+        }
+
+        if ($missing !== []) {
+            $names = implode(', ', array_keys($missing));
+
+            return CheckResult::fail(
+                'API auth',
+                "The JSON API is enabled but its auth guard(s) [{$names}] are not configured in auth.guards.",
+                'Install Sanctum (laravel/sanctum) or change tardis.api.middleware to a configured guard.',
+            );
+        }
+
+        return CheckResult::ok('API auth', 'The API auth middleware uses configured guards.');
+    }
+
     private static function checkBread(): CheckResult
     {
         $definitions = app(BreadManager::class)->all();
@@ -369,6 +423,12 @@ final class DoctorReport
                 ]);
             }
 
+            if (($invalid = DefinitionHealth::invalidValidationRules($definition)) !== []) {
+                $warnings[] = "{$definition->slug}: ".__('tardis::builder.warnings.invalid_validation', [
+                    'fields' => implode(', ', $invalid),
+                ]);
+            }
+
             if (! class_exists($definition->model)) {
                 $problems[] = "{$definition->slug}: model [{$definition->model}] not found";
 
@@ -383,7 +443,7 @@ final class DoctorReport
                 continue;
             }
 
-            if (! Schema::hasTable($table)) {
+            if (! app(SchemaState::class)->hasTable($table)) {
                 $problems[] = "{$definition->slug}: table [{$table}] not found";
 
                 continue;
@@ -391,6 +451,12 @@ final class DoctorReport
 
             if (($missing = DefinitionHealth::missingColumns($definition)) !== []) {
                 $warnings[] = "{$definition->slug}: no column for ".implode(', ', $missing);
+            }
+
+            if (is_string($definition->orderColumn) && $definition->orderColumn !== '' && ! $definition->canReorder()) {
+                $warnings[] = "{$definition->slug}: ".__('tardis::builder.warnings.unusable_order_column', [
+                    'column' => $definition->orderColumn,
+                ]);
             }
         }
 

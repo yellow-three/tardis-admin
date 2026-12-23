@@ -80,6 +80,13 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
         return $this->breadArray();
     }
 
+    public function render()
+    {
+        return $this->view()->layoutData([
+            'title' => __('tardis::bread.edit_record', ['name' => $this->definition()->resolvedName()]),
+        ]);
+    }
+
     public function mount(string $slug, int|string $id): void
     {
         $this->slug = $slug;
@@ -294,13 +301,23 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
 
     protected function validationRules(): array
     {
-        return FieldValidationRules::for($this->fieldsToValidate(), $this->form, $this->activeLocale, 'edit');
+        return FieldValidationRules::for($this->validationFields(), $this->form, $this->activeLocale, 'edit', $this->id);
     }
 
     protected function validationMessages(): array
     {
         // Interface messages follow the panel locale, not the content tab.
-        return FieldValidationRules::messages($this->fieldsToValidate(), null, 'edit');
+        return FieldValidationRules::messages($this->validationFields(), null, 'edit');
+    }
+
+    protected function validationAttributes(): array
+    {
+        return FieldValidationRules::attributes($this->validationFields(), null, 'edit');
+    }
+
+    protected function validationFields(): array
+    {
+        return FieldValidationRules::withModelClass($this->fieldsToValidate(), $this->bread['model'] ?? null);
     }
 
     /**
@@ -323,7 +340,7 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
 
     public function save(): void
     {
-        $this->validate($this->validationRules(), $this->validationMessages());
+        $this->validate($this->validationRules(), $this->validationMessages(), $this->validationAttributes());
 
         $modelClass = $this->bread['model'] ?? null;
 

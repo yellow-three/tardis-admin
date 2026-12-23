@@ -95,4 +95,7 @@ return [
         'slug' => 'Kısa ad',
         'tags' => 'Etiketler',
     ],
+    'enabled' => 'Etkin',
+    'disabled' => 'Devre dışı',
+    'save_failed' => 'Ayarlar kaydedilemedi.',
 ];

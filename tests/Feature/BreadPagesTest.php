@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -343,7 +344,7 @@ dataset('bread field type controls', [
     'tags' => ['tags', '/<input type="text"[^>]*wire:model="form\.f_field"/'],
     'markdown' => ['markdown', '/<textarea[^>]*wire:model="form\.f_field"/'],
     'code_editor' => ['code_editor', '/<textarea[^>]*wire:model="form\.f_field"/'],
-    'color' => ['color', '/<input type="color"[^>]*wire:model\.live="form\.f_field"/'],
+    'color' => ['color', '/<input type="color"[^>]*x-on:input="color = \$event\.target\.value"/'],
     'hidden' => ['hidden', '/<input type="hidden"[^>]*wire:model="form\.f_field"/'],
     'belongs_to_many' => ['belongs_to_many', '/type="search"[^>]*relationSearch\.f_field/'],
     'has_many' => ['has_many', '/Related items will be managed here\./'],
@@ -433,6 +434,99 @@ test('the edit form stores a replacement upload and persists its path', function
     // otherwise the UploadedFile object itself would land in the column.
     expect($stored)->toBeString()->toStartWith('uploads/')->not->toBe('uploads/old.png');
     Storage::disk('public')->assertExists($stored);
+
+    File::deleteDirectory($path);
+});
+
+test('the column filter sits on its own line with a usable minimum width', function () {
+    Schema::create('bread_page_posts', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->timestamps();
+    });
+
+    BreadPageTestModel::create(['title' => 'Filterable row']);
+
+    $path = sys_get_temp_dir().'/tardis-filter-css-'.uniqid();
+    app()->instance(JsonBreadSource::class, new JsonBreadSource($path));
+    (new JsonBreadSource($path))->save([
+        'slug' => 'filter-posts',
+        'model' => BreadPageTestModel::class,
+        'name' => 'Post',
+        'name_plural' => 'Posts',
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title', 'browse' => true, 'searchable' => true],
+        ],
+    ]);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'filter-posts'])->html();
+
+    expect($html)->toContain('wire:model.live.debounce.400ms="columnSearch.title"')
+        ->and($html)->toContain('class="input input-xs mt-1 block w-32 font-normal"');
+
+    File::deleteDirectory($path);
+});
+
+class BreadTitleTestUser extends User
+{
+    protected $table = 'users';
+
+    protected $guarded = [];
+}
+
+test('BREAD page titles use the resolved resource names', function () {
+    Schema::dropIfExists('users');
+    Schema::create('users', function (Blueprint $table) {
+        $table->id();
+        $table->string('name')->nullable();
+        $table->string('email')->nullable();
+        $table->string('password')->nullable();
+        $table->rememberToken();
+        $table->timestamps();
+    });
+
+    Schema::create('bread_page_posts', function (Blueprint $table) {
+        $table->id();
+        $table->string('title');
+        $table->timestamps();
+    });
+
+    $path = sys_get_temp_dir().'/tardis-title-'.uniqid();
+    app()->instance(JsonBreadSource::class, $source = new JsonBreadSource($path));
+    $source->save([
+        'slug' => 'products',
+        'model' => BreadPageTestModel::class,
+        'name' => ['en' => 'Product', 'tr' => 'Ürün'],
+        'name_plural' => ['en' => 'Products', 'tr' => 'Ürünler'],
+        'fields' => [
+            ['name' => 'title', 'type' => 'text', 'label' => 'Title', 'browse' => true, 'read' => true],
+        ],
+    ]);
+    reloadAdminRoutes();
+
+    $post = BreadPageTestModel::create(['title' => 'A product']);
+    $this->actingAs(BreadTitleTestUser::create(['name' => 'Ada', 'email' => 'ada@example.test', 'password' => 'x']));
+
+    $this->get('/admin/products')->assertOk()
+        ->assertSee('<title>Products - ', false)
+        ->assertSee('Products</h1>', false);
+
+    $this->get('/admin/products/create')->assertOk()
+        ->assertSee('<title>Create Product - ', false)
+        ->assertSee('Create Product</h1>', false);
+
+    $this->get('/admin/products/'.$post->id.'/edit')->assertOk()
+        ->assertSee('<title>Edit Product - ', false)
+        ->assertSee('Edit Product</h1>', false);
+
+    $this->get('/admin/products/'.$post->id)->assertOk()
+        ->assertSee('<title>Product - ', false)
+        ->assertSee('Product</h1>', false);
+
+    app()->setLocale('tr');
+
+    $this->get('/admin/products')->assertOk()
+        ->assertSee('<title>Ürünler - ', false);
 
     File::deleteDirectory($path);
 });

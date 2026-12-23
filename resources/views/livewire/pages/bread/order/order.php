@@ -35,7 +35,7 @@ new #[Title('tardis::shell.titles.order')] #[Layout('tardis::layouts.admin')] cl
         $this->slug = $slug;
         $definition = $this->definition();
 
-        abort_if($definition->orderColumn === null || $definition->orderColumn === '', 404);
+        abort_unless($definition->canReorder(), 404);
 
         app(BreadAuthorization::class)->authorize('edit', $this->slug);
     }
@@ -73,6 +73,7 @@ new #[Title('tardis::shell.titles.order')] #[Layout('tardis::layouts.admin')] cl
     public function saveOrder(array $ids): void
     {
         $definition = $this->definition();
+        abort_unless($definition->canReorder(), 404);
         $column = (string) $definition->orderColumn;
         $known = array_map('strval', $this->query()->limit(self::LIMIT)->get()->modelKeys());
         $ids = array_values(array_unique(array_filter(array_map('strval', $ids), fn (string $id) => in_array($id, $known, true))));
@@ -90,6 +91,7 @@ new #[Title('tardis::shell.titles.order')] #[Layout('tardis::layouts.admin')] cl
 
     public function move(int|string $id, int $direction): void
     {
+        abort_unless($this->definition()->canReorder(), 404);
         $ids = array_map(fn (array $row) => (string) $row['id'], $this->rows());
         $from = array_search((string) $id, $ids, true);
         $to = $from === false ? false : $from + ($direction < 0 ? -1 : 1);

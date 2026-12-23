@@ -1,1 +1,1 @@
-<input type="time" id="{{ $id }}" wire:model="{{ $model }}" @disabled($disabled) @readonly($readonly) placeholder="{{ $placeholder }}" class="input w-full"  @foreach ($extraAttributes as $attr => $attrValue) {{ $attr }}="{{ $attrValue }}" @endforeach />
+<input type="time" id="{{ $id }}" wire:model="{{ $model }}" @disabled($disabled) @readonly($readonly) placeholder="{{ $placeholder }}" class="input w-full" step="any"  @foreach ($extraAttributes as $attr => $attrValue) {{ $attr }}="{{ $attrValue }}" @endforeach />

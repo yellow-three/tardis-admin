@@ -95,4 +95,7 @@ return [
         'slug' => 'Slug',
         'tags' => 'Tags',
     ],
+    'enabled' => 'Aktiv',
+    'disabled' => 'Deaktiviert',
+    'save_failed' => 'Die Einstellungen konnten nicht gespeichert werden.',
 ];

@@ -7,13 +7,20 @@
         this.notificationTimeout = setTimeout(() => { this.notification = null }, 3000);
     }
 }" x-init="
-    // Ctrl+S shortcut
+    // Ctrl+S shortcut; the save() result arrives through the events below.
     window.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 's') {
             e.preventDefault();
             $wire.save();
-            showNotification('success', @js(__('tardis::settings.saved')));
         }
+    });
+    $wire.$on('settings-saved', () => {
+        showNotification('success', @js(__('tardis::settings.saved')));
+    });
+    $wire.$on('settings-errors', (detail) => {
+        const errors = detail && detail.errors ? detail.errors : detail;
+        const first = errors && typeof errors === 'object' ? Object.values(errors)[0] : null;
+        showNotification('error', first || @js(__('tardis::settings.save_failed')));
     });
     // URL hash support
     const hash = window.location.hash.replace('#', '');
@@ -33,13 +40,13 @@
     </template>
 
     <!-- Header -->
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold">{{ __('tardis::settings.settings') }}</h1>
             <p class="text-base-content/60 mt-1">{{ __('tardis::settings.manage_your_application_configuration') }}</p>
         </div>
 
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <div class="relative">
                 <x-tardis::icon name="magnifying-glass" class="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
                 <input type="text" wire:model.live.debounce.300ms="search" class="input input-sm ps-10 w-64" placeholder="{{ __('tardis::settings.search_settings') }}" />
@@ -218,7 +225,7 @@
                                                 value="1"
                                             />
                                             <span class="text-sm {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? 'text-success font-medium' : 'text-base-content/40' }}">
-                                                {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? 'Enabled' : 'Disabled' }}
+                                                {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? __('tardis::settings.enabled') : __('tardis::settings.disabled') }}
                                             </span>
                                         </label>
 

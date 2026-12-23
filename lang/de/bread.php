@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => 'Diesen Datensatz löschen?',
     'item_restored' => 'Datensatz wiederhergestellt.',
     'item_deleted_permanently' => 'Datensatz endgültig gelöscht.',
+    'delete_in_use' => 'Dieser Datensatz wird von anderen Datensätzen verwendet und kann nicht gelöscht werden.',
     'slow_query' => 'Langsame Abfrage (:ms ms): :sql',
     'high_query_count' => 'Hohe Anzahl an Abfragen (:count) für diese Liste — möglicherweise fehlt Eager Loading.',
     'trashed' => [
@@ -129,4 +130,5 @@ return [
     'other_fields' => 'Sonstige',
     'yes' => 'Ja',
     'no' => 'Nein',
+    'browse_records_for_this_resource' => 'Datensätze dieser Ressource durchsuchen.',
 ];

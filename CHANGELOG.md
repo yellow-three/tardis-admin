@@ -5,6 +5,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- `FieldValidationRules::attributes()` returns human-readable field labels so validation messages name the field instead of `form.name`.
 - `auth.two-factor` now requires every panel user to set up two-factor authentication before using the panel (it never turns the feature off).
 - An optional Leaflet map picker under `coordinates` fields, off by default: set `tardis.maps.tiles` (and optionally `attribution`, `center`, `zoom`) to show it, click the map or type in the inputs to keep them in sync, and opt a field out with `"map": false`. Leaflet is served by the package itself, so no external request is made until a tile URL is configured (R77).
 - The media edit screen crops raster images interactively: drag a rectangle, move it or resize it from a corner, pick a free, 1:1, 4:3 or 16:9 ratio, and either save the crop as a new file or replace the original (which needs the delete ability). GIF is left out because GD would drop its animation (R75).
@@ -19,11 +20,11 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - Rules for the rows of `repeater` and `has_many` fields: each entry in `fields` takes its own `validation`, `validation_add` or `validation_edit`. The panel form and the JSON API apply them, and the form shows the row number next to the error. Rules already written there were ignored until now (R70).
 - The menu builder re-orders sidebar items by dragging them by a handle, and places an item under another one by dropping it there, one level deep. A parent list and the arrow buttons do the same without dragging. The choice is stored as `parent` in `storage/tardis/menus.json` (R58).
 - The role permission editor lists dashboard widgets under each permission (including widgets hidden by the layout), shows widgets tied to unknown permissions, and notes widgets visible to every role (R61).
-
 - The BREAD builder offers every registered field type (including `image` and plugin types under an Other group), edits choice options, validation rules and extra field settings in the field options drawer, and can open that drawer from step 2.
 
 ### Changed
 - Fewer database queries per panel request (table checks read once per request, the Users page no longer queries per row, BREAD list reads its computed fields once) and the reserved-slug warning is logged once a day instead of on every request.
+- BREAD list relation labels and CSV/XLSX exports resolve related records once per page or chunk instead of once per row (one query per relation, per related class for a morphTo), respecting the related BREAD's browse ability, scope, owner restriction and soft deletes; `tardis:doctor` and the System page read the table list once per report.
 
 ### Deprecated
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
@@ -35,8 +36,31 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - The BREAD builder's `field_order` and edit tabs are applied: list columns and create/edit forms follow the order, and edit tabs render on both forms in a shared Alpine component with all panels in the DOM and validation errors opening their tab.
 - BREAD list and read pages show readable values: option labels for select/radio, translated Yes/No for toggles, app-timezone dates and times, lazy image thumbnails and safe colour swatches; CSV exports still import back unchanged.
 - The BREAD read page shows related labels for belongs_to_many, has_many and has_one fields, respecting the related BREAD's scope and browse ability.
-- Relation fields added in the builder appear in the read layout, belong_to fields drop the automatic foreign-key label, and has_many label lookup also tries author, subject and code.
+- Relation fields added in the builder appear in the read layout, belongs_to fields drop the automatic foreign-key label, and has_many label lookup also tries author, subject and code.
 - Hardcoded English labels in the BREAD builder now use the language files.
+- BREAD list actions now follow BreadAuthorization with the record passed to per-record policies: New is hidden without `add`, Edit and inline editing without `edit`, View without `read`, and the read page stops offering history restore without edit (no extra query per row).
+- The BREAD column filter sits on its own line under the header label with a usable minimum width instead of covering the next column title.
+- Remaining English fallbacks in views (BREAD list description, theme preview, media/database types, settings toggle) now come from `lang/` in every locale, and the hardcoded-text test also catches string literals after `??`.
+- BREAD list, create, edit and view tabs and top bars show the resource's resolved name (for example Products, Create Product, Edit Product, Product) instead of the generic BREAD/Create/Edit/View titles.
+- The settings header actions wrap on a 390px phone and the BREAD builder's slug hint wraps instead of making the page wider.
+- Ctrl+S on the settings page shows the success toast only when the save succeeded and otherwise shows the validation error.
+- Chart widgets skip crowded x-axis labels when their estimated text width exceeds the step, always keeping the newest label; hover titles still include every label.
+- The database editor shows a `timestamp` column as timestamp, maps char/enum/small and medium ints/uuid/tinyint(1) appropriately, keeps untouched saves unchanged and preserves the type when only renaming or changing nullability of an exact type.
+- `tardis:doctor` reports an unconfigured `auth:<guard>` in `tardis.api.middleware` when the API is enabled, telling you to install Sanctum or change the middleware list.
+- Global search reports exceptions from a broken BREAD to the log while still showing the other results.
+- Checking one `belongs_to_many` option on a create form no longer ticks every option or stores id 1; checkbox groups start as lists on create and edit, and a boolean submitted for a relation is ignored.
+- Date, datetime and time fields show stored date/timestamp values in their edit controls and normalise create defaults, preserving the value's timezone and non-zero seconds.
+- Date-time and time inputs accept a value with seconds, and an inline number input accepts decimals; the browser refused to submit them before.
+- A `unique:table,column` rule on an edit form, inline edit, API update or CSV update ignores the record being edited by its key name only when the rule targets the BREAD model's own table; trailing where parameters are kept and an explicit ignore is left untouched.
+- A validation rule that requires a parameter but has none no longer crashes saves: a bare `unique` is completed for the BREAD model's table and column, other bare parameter rules are dropped from normal, row and element rules, and `tardis:doctor` warns about them.
+- Leaving blank a NOT NULL column with a database default now uses the default on create, reports the missing column instead of hitting SQL on update, and inline edit shows that report as an error toast.
+- Validation error messages use each field's resolved label for plain, translatable, element and row sub-fields on create, edit, inline edit, API and CSV.
+- A field's `required: true` key now adds the required rule and label star even with an empty validation list, unless an explicit `nullable` wins; toggle/checkbox booleans and password edit keep their exemptions.
+- Tags on a column cast to array/json/collection (including encrypted and array-object/collection casts) are stored as a trimmed, unique list without blanks, while the edit form shows both list and string values as comma-separated text.
+- The colour field no longer binds an empty value to the browser colour input, so the console warning is gone and an untouched control does not submit a colour.
+- The order page no longer renumbers the primary key, timestamps or foreign keys: an unusable order column disables the Order page and its button while the list keeps sorting by it (the builder and the Voyager import keep the configured order column), `tardis:make:bread` uses a real position column or none, and `tardis:doctor` warns about a definition whose order column cannot be ordered by.
+- Deleting a record that other records still reference through a restricting foreign key shows a translated message (JSON API: 409) instead of a raw SQL error; a bulk delete still removes nothing when one record is refused.
+- Translated values are stored as readable UTF-8 JSON instead of `\u00fc` escapes, so searching a list for Turkish text finds the record; values saved with the old escapes still read, edit and save without being marked changed.
 - Settings → auth values were saved but not used; sign-in/sign-out redirects (same-site paths only) and the minimum password length (never below 8) now follow them.
 - Settings → admin and media values were saved but not used; the panel title, sidebar brand, icon size and the media upload limits, disk and folder now follow them once changed from the shipped preset (media values can only narrow `config/tardis.php`, so the preset's `svg` is never allowed).
 - The Roles page edit button had a broken `wire:click` expression, so the edit dialog never opened and role permissions could not be changed from the panel (broken since 1.0.0); a new test checks every view's Livewire/Alpine expressions for unbalanced brackets.

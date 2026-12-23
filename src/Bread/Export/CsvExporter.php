@@ -6,12 +6,14 @@ namespace Tardis\Bread\Export;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tardis\Bread\BreadQuery;
 use Tardis\Bread\RelatedRecords;
 use Tardis\Formfields\Formfield;
 use Tardis\Support\Translation;
+use WeakMap;
 
 /**
  * Writes a BREAD listing as CSV: the columns the list shows, the rows the
@@ -46,8 +48,8 @@ final class CsvExporter
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, array_map(fn (array $field) => self::safe($this->label($field)), $columns), escape: '');
 
-            foreach ($query->lazy(self::CHUNK) as $row) {
-                fputcsv($out, array_map(fn (array $field) => self::safe($this->cell($row, $field)), $columns), escape: '');
+            foreach ($this->rows($query, $columns) as $values) {
+                fputcsv($out, array_map(self::safe(...), $values), escape: '');
             }
 
             fclose($out);
@@ -73,13 +75,41 @@ final class CsvExporter
         }));
     }
 
-    /** @param  array<string, mixed>  $field */
-    public function cell(Model $row, array $field): string
+    /**
+     * The cell value for one row and field.
+     *
+     * When the caller resolved the relation labels for a batch (the chunk
+     * loop does), they are passed in $relationMaps; otherwise the row's
+     * related records are looked up one row at a time.
+     *
+     * @param  array<string, mixed>  $field
+     * @param  array<string, WeakMap<Model, Collection<int, Model>>>  $relationMaps
+     */
+    public function cell(Model $row, array $field, array $relationMaps = []): string
     {
         $name = (string) ($field['name'] ?? '');
 
         if (BreadQuery::showsRelation($field)) {
-            return $this->relationLabels($row, $field);
+            $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
+
+            if ($relation === '' || ! method_exists($row, $relation)) {
+                return '';
+            }
+
+            $model = isset($field['model']) ? (string) $field['model'] : null;
+            $map = $relationMaps[self::relationKey($relation, $model)] ?? null;
+
+            if ($map !== null) {
+                $related = $map[$row] ?? collect();
+            } else {
+                $related = RelatedRecords::visible($row, $relation, $model);
+            }
+
+            $labelColumn = (string) ($field['label_column'] ?? 'name');
+
+            return $related->map(fn ($item) => (string) (data_get($item, $labelColumn) ?? data_get($item, 'name') ?? data_get($item, 'id') ?? ''))
+                ->filter(fn (string $label) => $label !== '')
+                ->implode('; ');
         }
 
         $value = data_get($row, $field['accessor'] ?? $name);
@@ -121,24 +151,65 @@ final class CsvExporter
         return is_string($label) && $label !== '' ? $label : Str::headline((string) ($field['name'] ?? ''));
     }
 
-    /** @param  array<string, mixed>  $field */
-    private function relationLabels(Model $row, array $field): string
+    /**
+     * The rows of the query as cell rows: one array of cell values per row.
+     *
+     * The query is read in chunks of 500 and the relation labels are resolved
+     * once per chunk, so the memory stays bounded by a chunk.
+     *
+     * @param  list<array<string, mixed>>  $columns
+     * @return \Generator<int, list<string>, mixed, void>
+     */
+    public function rows(Builder $query, array $columns): \Generator
     {
-        $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
+        foreach ($query->lazy(self::CHUNK)->chunk(self::CHUNK) as $chunk) {
+            $rows = $chunk->all();
+            $relationMaps = $this->relationMaps($columns, $rows);
 
-        if ($relation === '' || ! method_exists($row, $relation)) {
-            return '';
+            foreach ($rows as $row) {
+                yield array_map(fn (array $field) => $this->cell($row, $field, $relationMaps), $columns);
+            }
+        }
+    }
+
+    /**
+     * Resolve relation labels once per batch, keyed by relation and model.
+     *
+     * @param  list<array<string, mixed>>  $columns
+     * @param  list<Model>  $rows
+     * @return array<string, WeakMap<Model, Collection<int, Model>>>
+     */
+    private function relationMaps(array $columns, array $rows): array
+    {
+        $maps = [];
+
+        foreach ($columns as $field) {
+            if (! BreadQuery::showsRelation($field)) {
+                continue;
+            }
+
+            $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
+
+            if ($relation === '') {
+                continue;
+            }
+
+            $model = isset($field['model']) ? (string) $field['model'] : null;
+            $cacheKey = self::relationKey($relation, $model);
+
+            if (isset($maps[$cacheKey])) {
+                continue;
+            }
+
+            $maps[$cacheKey] = RelatedRecords::visibleForRows($rows, $relation, $model);
         }
 
-        $related = RelatedRecords::visible(
-            $row,
-            $relation,
-            isset($field['model']) ? (string) $field['model'] : null
-        );
-        $labelColumn = (string) ($field['label_column'] ?? 'name');
+        return $maps;
+    }
 
-        return $related->map(fn ($item) => (string) (data_get($item, $labelColumn) ?? data_get($item, 'name') ?? data_get($item, 'id') ?? ''))
-            ->filter(fn (string $label) => $label !== '')
-            ->implode('; ');
+    /** The cache key a relation and its optional model share across the batch. */
+    private static function relationKey(string $relation, ?string $model): string
+    {
+        return $relation.'|'.($model ?? '');
     }
 }

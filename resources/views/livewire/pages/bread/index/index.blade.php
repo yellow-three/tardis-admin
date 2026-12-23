@@ -7,10 +7,10 @@
 <div>
     <x-tardis::page-header
         :title="$bread['name_plural'] ?? ucfirst($slug)"
-        :description="$bread['description'] ?? 'Browse records for this resource.'"
+        :description="$bread['description'] ?? __('tardis::bread.browse_records_for_this_resource')"
     >
         <x-slot:action>
-            @if (! empty($bread['order_column']) && app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug))
+            @if ($this->canReorder() && app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug))
                 <a href="{{ route('tardis.bread.order', ['slug' => $slug]) }}" wire:navigate class="btn btn-ghost">
                     <x-tardis::icon name="bars-3" class="w-4 h-4" />
                     {{ __('tardis::bread.order') }}
@@ -34,12 +34,18 @@
                     </button>
                 @endif
             @endif
-            <a href="{{ $this->createUrl }}" class="btn btn-primary">
-                <x-tardis::icon name="plus" class="w-4 h-4" />
-                {{ __('tardis::bread.new_record', ['name' => $bread['name'] ?? ucfirst($slug)]) }}
-            </a>
+            @if ($this->canAdd)
+                <a href="{{ $this->createUrl }}" class="btn btn-primary">
+                    <x-tardis::icon name="plus" class="w-4 h-4" />
+                    {{ __('tardis::bread.new_record', ['name' => $bread['name'] ?? ucfirst($slug)]) }}
+                </a>
+            @endif
         </x-slot:action>
     </x-tardis::page-header>
+
+    @if (session('error'))
+        <div class="alert alert-error mb-4 text-sm" role="alert"><span>{{ session('error') }}</span></div>
+    @endif
 
     <div class="card bg-base-100 mb-6 border border-base-300">
         <div class="card-body">
@@ -164,6 +170,8 @@
                 @php($fields = $this->layoutFields ?? $this->visibleFields)
                 @php($inlineFields = $this->inlineFields)
                 @php($formfields = $this->formfields)
+                @php($actions = $this->actions())
+                @php($adminPrefix = $this->adminPrefix())
                 <table class="table table-zebra">
                     <thead>
                         <tr>
@@ -193,7 +201,7 @@
                                         <input
                                             type="search"
                                             wire:model.live.debounce.400ms="columnSearch.{{ $fieldName }}"
-                                            class="input input-xs mt-1 w-full font-normal"
+                                            class="input input-xs mt-1 block w-32 font-normal"
                                             placeholder="{{ __('tardis::bread.filter') }}"
                                             aria-label="{{ __('tardis::bread.filter') }}: {{ $field['label'] ?? ucfirst($fieldName) }}"
                                             autocomplete="off"
@@ -206,6 +214,8 @@
                     </thead>
                     <tbody>
                         @foreach ($this->rows as $row)
+                            @php($mayEditRow = app(\Tardis\Auth\BreadAuthorization::class)->allows('edit', $slug, $row))
+                            @php($mayReadRow = app(\Tardis\Auth\BreadAuthorization::class)->allows('read', $slug, $row))
                             <tr wire:key="row-{{ $row->getKey() }}">
                                 @if ($bulkActions->isNotEmpty())
                                     <td><input type="checkbox" wire:model.live="selected" value="{{ $row->getKey() }}" class="checkbox checkbox-sm" aria-label="{{ __('tardis::bread.select') }}" /></td>
@@ -219,7 +229,7 @@
                                             <x-tardis::relation-cell :cell="$cell" />
                                         @else
                                             @php($value = data_get($row, $field['accessor'] ?? $fieldName))
-                                            @if (isset($inlineFields[$fieldName]) && empty($field['accessor']))
+                                            @if (isset($inlineFields[$fieldName]) && $mayEditRow && empty($field['accessor']))
                                                 @php($inlineKey = $row->getKey())
                                                 @php($inlineShown = $value ?? '-')
                                                 @php($inlineType = ($field['type'] ?? 'text') === 'number' ? 'number' : 'text')
@@ -227,7 +237,7 @@
                                                 <div x-data="{ editing: false, value: @js($value) }" data-inline-field="{{ $fieldName }}" data-inline-id="{{ $row->getKey() }}">
                                                     <button type="button" x-show="! editing" x-on:click="editing = true; $nextTick(() => $refs.input.focus())" class="cursor-text border-b border-dashed border-base-content/30 text-start" aria-label="{{ $inlineLabel }}" data-inline-display>{{ $inlineShown }}</button>
                                                     <form x-show="editing" x-cloak x-on:submit.prevent="$wire.updateInline(@js($inlineKey), @js($fieldName), value).then((saved) => { if (saved) editing = false })" x-on:keydown.escape="editing = false">
-                                                        <input x-ref="input" x-model="value" type="{{ $inlineType }}" class="input input-xs w-full" aria-label="{{ $inlineLabel }}" data-inline-input />
+                                                        <input x-ref="input" x-model="value" type="{{ $inlineType }}" @if ($inlineType === 'number') step="any" @endif class="input input-xs w-full" aria-label="{{ $inlineLabel }}" data-inline-input />
                                                     </form>
                                                 </div>
                                             @elseif (! empty($field['translatable']))
@@ -270,10 +280,14 @@
                                 <td class="text-end">
                                     <div class="flex justify-end gap-2">
                                         @unless (method_exists($row, 'trashed') && $row->trashed())
-                                            <a href="{{ url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
-                                            <a href="{{ url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
+                                            @if ($mayReadRow)
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey()) }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.view') }}</a>
+                                            @endif
+                                            @if ($mayEditRow)
+                                                <a href="{{ url($adminPrefix.'/'.$slug.'/'.$row->getKey().'/edit') }}" class="btn btn-ghost btn-xs">{{ __('tardis::bread.edit') }}</a>
+                                            @endif
                                         @endunless
-                                        @foreach ($this->actions() as $action)
+                                        @foreach ($actions as $action)
                                             @if ($action->appliesTo($row))
                                                 <button type="button" wire:click="runAction(@js($action->name()), @js($row->getKey()))" {!! $action->getConfirmMessage() ? 'wire:confirm="'.e($action->getConfirmMessage()).'"' : '' !!} class="btn btn-ghost btn-xs {{ $action->tone === 'error' ? 'text-error' : '' }}">{{ $action->getTitle() }}</button>
                                             @endif

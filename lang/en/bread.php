@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => 'Delete this record?',
     'item_restored' => 'Record restored.',
     'item_deleted_permanently' => 'Record deleted permanently.',
+    'delete_in_use' => 'This record is used by other records and cannot be deleted.',
     'slow_query' => 'Slow query (:ms ms): :sql',
     'high_query_count' => 'High query count (:count) for this listing — possible missing eager loading.',
     'trashed' => [
@@ -129,4 +130,5 @@ return [
     'other_fields' => 'Other',
     'yes' => 'Yes',
     'no' => 'No',
+    'browse_records_for_this_resource' => 'Browse records for this resource.',
 ];

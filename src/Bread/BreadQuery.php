@@ -128,13 +128,15 @@ class BreadQuery
                 if (is_string($key)) {
                     $field = $displayFields[$key] ?? $this->bread->getField($key);
 
-                    if ($field === null) {
+                    // A named entry without a field is a column of its own
+                    // (an accessor); any other unknown key is a stale one.
+                    if ($field === null && ! (is_array($config) && isset($config['name']))) {
                         continue;
                     }
 
                     $name = (string) ($field['name'] ?? $key);
                     $seen[$name] = true;
-                    $entry = is_array($config) ? array_merge($field, $config) : $field;
+                    $entry = is_array($config) ? array_merge($field ?? [], $config) : (array) $field;
 
                     if (! $this->fieldVisible($entry) || ! $this->columnVisible($entry, $field)) {
                         continue;
@@ -158,12 +160,13 @@ class BreadQuery
                     $field = $displayFields[$name] ?? $this->bread->getField($name);
                     $entry = $field !== null ? array_merge($field, $config) : $config;
 
-                    if (! $this->fieldVisible($entry) || ! $this->columnVisible($entry, $field)) {
+                    if (isset($seen[$name])) {
                         continue;
                     }
 
-                    if (! isset($seen[$name])) {
-                        $seen[$name] = true;
+                    $seen[$name] = true;
+
+                    if ($this->fieldVisible($entry) && $this->columnVisible($entry, $field)) {
                         $result[] = $entry;
                     }
                 }
@@ -189,7 +192,11 @@ class BreadQuery
                 }
             }
 
-            return $this->orderColumns($result);
+            // A layout that names no field at all (positions saved by an older
+            // builder) says nothing about the columns: show the fields.
+            if ($seen !== []) {
+                return $this->orderColumns($result);
+            }
         }
 
         foreach ($this->bread->fields as $field) {
@@ -451,6 +458,8 @@ class BreadQuery
         } elseif ($this->bread->orderColumn) {
             $query->orderBy($this->bread->orderColumn, $this->bread->orderDirection === 'desc' ? 'desc' : 'asc');
             $this->orderByKey($query, $this->bread->orderDirection === 'desc' ? 'desc' : 'asc');
+        } else {
+            $this->orderByKey($query, 'asc');
         }
 
         return $query;

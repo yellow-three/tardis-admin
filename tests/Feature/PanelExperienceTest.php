@@ -208,3 +208,49 @@ test('Arabic pages are written right to left', function () {
 
     $this->get(route('tardis.dashboard'))->assertOk()->assertSee('dir="rtl"', false);
 });
+
+test('a chart skips crowded axis labels but keeps every hover title and the newest label', function () {
+    $labels = [
+        'السبت ١٣', 'الأحد ١٤', 'الإثنين ١٥', 'الثلاثاء ١٦', 'الأربعاء ١٧',
+        'الخميس ١٨', 'الجمعة ١٩', 'السبت ٢٠', 'الأحد ٢١', 'الإثنين ٢٢',
+        'الثلاثاء ٢٣', 'الأربعاء ٢٤', 'الخميس ٢٥', 'الجمعة ٢٦',
+    ];
+
+    $chart = new class($labels) extends ChartWidget
+    {
+        public array $labels = [];
+
+        public function __construct(array $labels)
+        {
+            parent::__construct('Activity');
+            $this->labels = $labels;
+        }
+
+        public function type(): string
+        {
+            return 'line';
+        }
+
+        public function labels(): array
+        {
+            return $this->labels;
+        }
+
+        public function datasets(): array
+        {
+            return [['label' => 'Visits', 'data' => array_fill(0, 14, 2)]];
+        }
+    };
+
+    $svg = ChartSvg::render($chart);
+
+    preg_match_all('/<text[^>]*fill-opacity="0\.6"[^>]*>([^<]*)<\/text>/u', $svg, $matches);
+    $shown = array_values(array_intersect($matches[1], $labels));
+
+    expect(count($shown))->toBeLessThan(count($labels))
+        ->and($shown)->toContain('الجمعة ٢٦');
+
+    foreach ($labels as $label) {
+        expect($svg)->toContain('<title>Visits: '.$label.' = 2</title>');
+    }
+});

@@ -94,7 +94,9 @@ new #[Title('tardis::search.search')] #[Layout('tardis::layouts.admin')] class e
                         ])->toArray(),
                     ];
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                report($e);
+
                 continue;
             }
         }

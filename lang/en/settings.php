@@ -95,4 +95,7 @@ return [
         'slug' => 'Slug',
         'tags' => 'Tags',
     ],
+    'enabled' => 'Enabled',
+    'disabled' => 'Disabled',
+    'save_failed' => 'Could not save the settings.',
 ];

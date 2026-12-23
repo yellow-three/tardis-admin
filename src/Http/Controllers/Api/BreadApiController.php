@@ -17,6 +17,7 @@ use Tardis\Bread\BreadQuery;
 use Tardis\Bread\BreadSaver;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\MissingColumnsException;
+use Tardis\Bread\RecordInUseException;
 
 /**
  * A JSON API generated from the BREAD definitions (tardis.api). It answers
@@ -97,7 +98,7 @@ class BreadApiController
         $fields = (new ApiFields($definition))->writable('add');
         $form = $this->form($request, $fields, partial: false);
 
-        if ($invalid = $this->invalid($fields, $form, 'add')) {
+        if ($invalid = $this->invalid($fields, $form, 'add', null, $definition->model)) {
             return $invalid;
         }
 
@@ -121,7 +122,7 @@ class BreadApiController
         $form = $this->form($request, $fields, partial: $request->isMethod('PATCH'));
         $fields = array_values(array_filter($fields, fn (array $field) => array_key_exists((string) $field['name'], $form)));
 
-        if ($invalid = $this->invalid($fields, $form, 'edit')) {
+        if ($invalid = $this->invalid($fields, $form, 'edit', $record, $definition->model)) {
             return $invalid;
         }
 
@@ -146,7 +147,11 @@ class BreadApiController
             return response()->json(['message' => __('tardis::api.not_applicable')], 409);
         }
 
-        $action->handle($record, $slug);
+        try {
+            $action->handle($record, $slug);
+        } catch (RecordInUseException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
 
         return response()->json(null, 204);
     }
@@ -206,12 +211,14 @@ class BreadApiController
      * @param  list<array<string, mixed>>  $fields
      * @param  array<string, mixed>  $form
      */
-    protected function invalid(array $fields, array $form, string $context): ?JsonResponse
+    protected function invalid(array $fields, array $form, string $context, mixed $record = null, ?string $modelClass = null): ?JsonResponse
     {
+        $fields = FieldValidationRules::withModelClass($fields, $modelClass);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for($fields, $form, null, $context),
+            FieldValidationRules::for($fields, $form, null, $context, $record),
             FieldValidationRules::messages($fields, null, $context),
+            FieldValidationRules::attributes($fields, null, $context),
         );
 
         if (! $validator->fails()) {

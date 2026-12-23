@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => 'Supprimer cet enregistrement ?',
     'item_restored' => 'Enregistrement restauré.',
     'item_deleted_permanently' => 'Enregistrement supprimé définitivement.',
+    'delete_in_use' => 'Cet enregistrement est utilisé par d\'autres enregistrements et ne peut pas être supprimé.',
     'slow_query' => 'Requête lente (:ms ms) : :sql',
     'high_query_count' => 'Nombre de requêtes élevé (:count) pour cette liste — chargement anticipé (eager loading) probablement manquant.',
     'trashed' => [
@@ -129,4 +130,5 @@ return [
     'other_fields' => 'Autre',
     'yes' => 'Oui',
     'no' => 'Non',
+    'browse_records_for_this_resource' => 'Parcourir les enregistrements de cette ressource.',
 ];

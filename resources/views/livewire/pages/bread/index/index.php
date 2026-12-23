@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -30,14 +31,18 @@ use Tardis\Bread\Export\Xlsx;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Import\CsvImporter;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
+use Tardis\Bread\Livewire\SavesListViews;
+use Tardis\Bread\MissingColumnsException;
+use Tardis\Bread\RecordInUseException;
 use Tardis\Bread\RelatedRecords;
+use Tardis\Bread\RelationCell;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
-use Tardis\Support\UserPreferences;
 
 new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] class extends Component
 {
     use ReadsBreadDefinition;
+    use SavesListViews;
     use WithFileUploads;
     use WithPagination;
 
@@ -81,6 +86,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
     public array $columnSearch = [];
 
     /**
+     * Visible related records per relation, keyed by "relation|model",
+     * resolved once per page.
+     *
+     * @var array<string, WeakMap<Model, Collection<int, Model>>>
+     */
+    protected array $relationMaps = [];
+
+    /**
      * Runs on every request, not only on mount: Livewire keeps component state
      * between requests, so a permission removed while the page is open has to
      * stop the next one. mount() still authorises the first render, where the
@@ -106,6 +119,13 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $this->definition(); // a missing definition is a 404 before anything else
 
         app(BreadAuthorization::class)->authorize('browse', $this->slug);
+    }
+
+    /** Whether this BREAD's order column may be used by the manual order page. */
+    #[Computed]
+    public function canReorder(): bool
+    {
+        return $this->definition()->canReorder();
     }
 
     public function updatingSearch(): void
@@ -285,13 +305,57 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
      */
     public function relationCell(Model $row, array $field): array
     {
-        return \Tardis\Bread\RelationCell::make($row, $field);
+        $relation = (string) ($field['relation'] ?? $field['name'] ?? '');
+
+        if ($relation === '' || ! method_exists($row, $relation)) {
+            return ['items' => [], 'more' => 0];
+        }
+
+        $map = $this->relationMap($relation, isset($field['model']) ? (string) $field['model'] : null);
+
+        return RelationCell::make($row, $field, $map[$row] ?? null);
+    }
+
+    /**
+     * Visible related records for the current page, resolved once per relation.
+     *
+     * @return WeakMap<Model, Collection<int, Model>>
+     */
+    protected function relationMap(string $relation, ?string $model): WeakMap
+    {
+        $key = $relation.'|'.($model ?? '');
+
+        if (! array_key_exists($key, $this->relationMaps)) {
+            $rows = $this->rows instanceof LengthAwarePaginator
+                ? collect($this->rows->items())
+                : collect($this->rows);
+
+            $this->relationMaps[$key] = RelatedRecords::visibleForRows($rows, $relation, $model);
+        }
+
+        return $this->relationMaps[$key];
+    }
+
+    public function adminPrefix(): string
+    {
+        return trim((string) config('tardis.admin.prefix', 'admin'), '/');
     }
 
     #[Computed]
     public function createUrl(): string
     {
         return url(trim(config('tardis.admin.prefix', 'admin'), '/').'/'.$this->slug.'/create');
+    }
+
+    #[Computed]
+    public function canAdd(): bool
+    {
+        return app(BreadAuthorization::class)->allows('add', $this->slug);
+    }
+
+    public function render()
+    {
+        return $this->view()->layoutData(['title' => $this->definition()->resolvedNamePlural()]);
     }
 
     protected function findRecord(int|string $id): Model
@@ -319,86 +383,22 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return;
         }
 
-        if ($this->perform($action, $record)) {
-            session()->flash('message', $action->getSuccessMessage());
+        try {
+            if ($this->perform($action, $record)) {
+                session()->flash('message', $action->getSuccessMessage());
+            }
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
         }
     }
 
     // ------------------------------------------------------- saved list views
 
-    /** The refinements a saved view keeps. */
-    protected const VIEW_STATE = ['search', 'sort', 'direction', 'perPage', 'trashed', 'filters', 'columnSearch'];
-
-    public string $viewName = '';
-
     /** @return array<string, array<string, mixed>> this user's saved views of this BREAD, by name */
     #[Computed]
     public function savedViews(): array
     {
-        $views = app(UserPreferences::class)->get(auth()->id(), 'list_views', []);
-
-        return is_array($views[$this->slug] ?? null) ? $views[$this->slug] : [];
-    }
-
-    public function saveView(): void
-    {
-        $name = trim($this->viewName);
-        $this->validate(['viewName' => ['required', 'string', 'max:60']]);
-
-        $views = $this->savedViews;
-
-        if (! isset($views[$name]) && count($views) >= 20) {
-            $this->addError('viewName', __('tardis::bread.views.too_many'));
-
-            return;
-        }
-
-        $views[$name] = collect(self::VIEW_STATE)->mapWithKeys(fn (string $key) => [$key => $this->{$key}])->all();
-        $this->storeViews($views);
-        $this->viewName = '';
-        $this->dispatch('tardis-toast', message: __('tardis::bread.views.saved', ['name' => $name]), type: 'success');
-    }
-
-    public function applyView(string $name): void
-    {
-        $view = $this->savedViews[$name] ?? null;
-
-        if (! is_array($view)) {
-            return;
-        }
-
-        $this->search = (string) ($view['search'] ?? '');
-        $this->sort = in_array($view['sort'] ?? '', $this->query()->orderable(), true) ? (string) $view['sort'] : '';
-        $this->direction = ($view['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
-        $this->perPage = in_array((int) ($view['perPage'] ?? 15), BreadQuery::PER_PAGE_OPTIONS, true) ? (int) $view['perPage'] : 15;
-        $this->trashed = in_array($view['trashed'] ?? '', BreadQuery::TRASHED, true) ? (string) $view['trashed'] : 'without';
-        $this->filters = array_intersect_key(array_map('boolval', (array) ($view['filters'] ?? [])), $this->query()->namedFilters());
-        $this->columnSearch = array_map('strval', array_filter((array) ($view['columnSearch'] ?? []), 'is_scalar'));
-        $this->selectAllMatching = false;
-        $this->resetPage();
-    }
-
-    public function deleteView(string $name): void
-    {
-        $views = $this->savedViews;
-        unset($views[$name]);
-        $this->storeViews($views);
-    }
-
-    /** @param  array<string, array<string, mixed>>  $views */
-    protected function storeViews(array $views): void
-    {
-        $preferences = app(UserPreferences::class);
-        $all = (array) $preferences->get(auth()->id(), 'list_views', []);
-
-        if ($views === []) {
-            unset($all[$this->slug]);
-        } else {
-            $all[$this->slug] = $views;
-        }
-
-        $preferences->set(auth()->id(), 'list_views', $all);
-        unset($this->savedViews);
+        return $this->storedViews();
     }
 
     // ---------------------------------------------------------- inline editing
@@ -439,10 +439,12 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
         $field = collect($this->bread['fields'] ?? [])->firstWhere('name', $name);
         $form = [$name => is_scalar($value) || $value === null ? $value : null];
 
+        $fields = FieldValidationRules::withModelClass([$field], $this->bread['model'] ?? null);
         $validator = Validator::make(
             ['form' => $form],
-            FieldValidationRules::for([$field], $form, null, 'edit'),
-            FieldValidationRules::messages([$field], null, 'edit'),
+            FieldValidationRules::for($fields, $form, null, 'edit', $record),
+            FieldValidationRules::messages($fields, null, 'edit'),
+            FieldValidationRules::attributes($fields, null, 'edit'),
         );
 
         if ($validator->fails()) {
@@ -451,7 +453,14 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
             return false;
         }
 
-        app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        try {
+            app(BreadSaver::class)->update($this->slug, $record, [$field], $form);
+        } catch (MissingColumnsException $e) {
+            $this->dispatch('tardis-toast', message: __('tardis::bread.fields_required_by_database', ['fields' => implode(', ', $e->columns)]), type: 'error');
+
+            return false;
+        }
+
         unset($this->listing);
         $this->dispatch('tardis-toast', message: __('tardis::bread.item_updated'), type: 'success');
 
@@ -627,15 +636,21 @@ new #[Title('tardis::shell.titles.bread')] #[Layout('tardis::layouts.admin')] cl
 
         // All or nothing: a record that vanished or a refused permission
         // half-way must not leave the first rows changed and the rest not.
-        $done = DB::transaction(function () use ($action, $keys) {
-            $done = 0;
+        try {
+            $done = DB::transaction(function () use ($action, $keys) {
+                $done = 0;
 
-            foreach ($keys as $id) {
-                $done += (int) $this->perform($action, $this->findRecord($id));
-            }
+                foreach ($keys as $id) {
+                    $done += (int) $this->perform($action, $this->findRecord($id));
+                }
 
-            return $done;
-        });
+                return $done;
+            });
+        } catch (RecordInUseException $e) {
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
 
         $this->clearSelection();
 

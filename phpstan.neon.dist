@@ -18,3 +18,9 @@ parameters:
         # Used by the BREAD pages under resources/views, for the same reason.
         - identifier: trait.unused
           path: src/Bread/Livewire/ReadsBreadDefinition.php
+        - identifier: trait.unused
+          path: src/Bread/Livewire/SavesListViews.php
+        - identifier: trait.unused
+          path: src/Bread/Livewire/EditsFieldOptions.php
+        - identifier: trait.unused
+          path: src/Bread/Livewire/ArrangesBuilderLayout.php

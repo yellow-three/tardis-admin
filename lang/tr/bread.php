@@ -61,6 +61,7 @@ return [
     'confirm_delete_record' => 'Bu kayıt silinsin mi?',
     'item_restored' => 'Kayıt geri yüklendi.',
     'item_deleted_permanently' => 'Kayıt kalıcı olarak silindi.',
+    'delete_in_use' => 'Bu kayıt başka kayıtlar tarafından kullanıldığı için silinemez.',
     'slow_query' => 'Yavaş sorgu (:ms ms): :sql',
     'high_query_count' => 'Bu liste için sorgu sayısı yüksek (:count) — eager loading eksik olabilir.',
     'trashed' => [
@@ -127,4 +128,5 @@ return [
     'other_fields' => 'Diğer',
     'yes' => 'Evet',
     'no' => 'Hayır',
+    'browse_records_for_this_resource' => 'Bu kaynağın kayıtlarına göz atın.',
 ];
