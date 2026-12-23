@@ -170,4 +170,11 @@ return [
     'field_strip_tags_hint' => 'Liste hücresi metni etiketsiz gösterir; &amp; gibi varlıklar karaktere dönüşür. Okuma sayfası ve dışa aktarmalar tam değeri korur.',
     'field_display_length' => 'Liste görüntüleme uzunluğu',
     'field_display_length_hint' => 'Liste hücresini en fazla bu kadar karaktere kırpar; tam metin üzerinde gelince ve dışa aktarmalarda kalır. Sınır olmaması için boş bırakın.',
+    'field_options_label' => 'Seçenekler',
+    'field_options_hint' => 'Her satıra bir değer:Etiket yazın; iki nokta olmayan satırda aynı metin ikisi için de kullanılır.',
+    'validation_rules' => 'Doğrulama kuralları',
+    'validation_rules_hint' => 'Her satıra bir Laravel kuralı, örneğin max:255 veya regex:/a|b/.',
+    'more_settings' => 'Diğer ayarlar (JSON)',
+    'more_settings_hint' => 'Diğer alan tanımı anahtarları JSON nesnesi olarak; name ve type burada değiştirilemez.',
+    'invalid_json_object' => 'Diğer ayarlar geçerli bir JSON nesnesi olmalıdır.',
 ];

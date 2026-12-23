@@ -170,4 +170,11 @@ return [
     'field_strip_tags_hint' => 'La celda de la lista muestra el texto sin etiquetas; entidades como &amp; se convierten en sus caracteres. La página de lectura y las exportaciones conservan el valor completo.',
     'field_display_length' => 'Longitud visible en la lista',
     'field_display_length_hint' => 'Recorta la celda de la lista a este número de caracteres como máximo; el texto completo queda al pasar el cursor y en las exportaciones. Déjala vacía para no limitar.',
+    'field_options_label' => 'Opciones',
+    'field_options_hint' => 'Una línea value:Label por línea; una línea sin dos puntos usa el mismo texto para ambos.',
+    'validation_rules' => 'Reglas de validación',
+    'validation_rules_hint' => 'Una regla de Laravel por línea, por ejemplo max:255 o regex:/a|b/.',
+    'more_settings' => 'Más ajustes (JSON)',
+    'more_settings_hint' => 'Otras claves de definición del campo como objeto JSON; name y type no se pueden cambiar aquí.',
+    'invalid_json_object' => 'Más ajustes debe ser un objeto JSON válido.',
 ];

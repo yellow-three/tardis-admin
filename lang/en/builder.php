@@ -170,4 +170,11 @@ return [
     'field_strip_tags_hint' => 'The list cell shows the text without tags; entities like &amp; become their characters. The read page and exports keep the full value.',
     'field_display_length' => 'List display length',
     'field_display_length_hint' => 'Clips the list cell to at most this many characters; the full text stays on hover and in exports. Leave empty for no limit.',
+    'field_options_label' => 'Options',
+    'field_options_hint' => 'One value:Label per line; a line without a colon uses the same text for both.',
+    'validation_rules' => 'Validation rules',
+    'validation_rules_hint' => 'One Laravel rule per line, for example max:255 or regex:/a|b/.',
+    'more_settings' => 'More settings (JSON)',
+    'more_settings_hint' => 'Other field definition keys as a JSON object; name and type cannot be changed here.',
+    'invalid_json_object' => 'More settings must be a valid JSON object.',
 ];
