@@ -71,7 +71,7 @@
             <ul tabindex="0" class="menu dropdown-content menu-sm mt-3 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
                 @forelse ($userMenuItems as $userItem)
                     @if ($userItem->divider)
-                        <li class="divider"></li>
+                        <li role="separator"></li>
                     @endif
                     <li>
                         @if ($userItem->method && $userItem->method !== 'GET')

@@ -67,7 +67,7 @@
         <div class="flex flex-wrap gap-2 items-center">
             {{-- Search --}}
             <div class="relative flex-1 min-w-[200px]">
-                <x-tardis::icon name="magnifying-glass" class="w-5 h-5 absolute start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
+                <x-tardis::icon name="magnifying-glass" class="w-5 h-5 absolute z-10 pointer-events-none start-3 top-1/2 -translate-y-1/2 text-base-content/50" />
                 <input type="text" wire:model.live.debounce.300ms="searchQuery" placeholder="{{ __('tardis::media.search_files_or_folder_by_name') }}" class="input w-full ps-10 bg-base-100" />
             </div>
 
@@ -248,7 +248,7 @@
 
                         {{-- Filename Overlay (bottom) --}}
                         <div class="absolute bottom-0 start-0 end-0 p-3">
-                            <p class="text-white text-sm font-medium truncate drop-shadow-lg">
+                            <p class="text-sm font-medium truncate {{ $file['type'] === 'directory' ? 'text-base-content' : 'text-white drop-shadow-lg' }}">
                                 {{ $file['name'] }}
                             </p>
                             @if ($file['type'] !== 'directory')

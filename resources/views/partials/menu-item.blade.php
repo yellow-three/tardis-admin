@@ -1,7 +1,7 @@
 @props(['item', 'level' => 0])
 
 @if ($item->isDivider)
-    <li class="divider"></li>
+    <li role="separator"></li>
 @else
     @php
         // Children the menu builder hides stay out of the sidebar like hidden top-level items.

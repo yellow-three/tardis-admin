@@ -970,6 +970,8 @@ test('saving a definition written with plain lists keeps its fields and columns'
 
     Livewire::test('tardis::pages.bread-builder', ['slug' => 'plain-lists'])
         ->assertSet('fieldOrder', ['name', 'email'])
+        ->assertSet('fieldConfig.email.browse', true)
+        ->assertSet('fieldConfig.email.add', true)
         ->call('save')
         ->assertHasNoErrors();
 
