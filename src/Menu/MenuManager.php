@@ -105,8 +105,39 @@ class MenuManager
         // registered items another request starts from.
         $this->push(...array_map(fn (MenuItem $item) => clone $item, $this->registered));
 
-        // Register default sidebar menu items
-        $this->push(
+        $this->push(...$this->defaultMenuItems());
+
+        // Register a sidebar entry for every BREAD definition
+        $this->push(...$this->breadMenuItems());
+
+        // The panel's own profile page and logout.
+        $this->push(...$this->userMenuItems());
+
+        // Collect from plugins that provide menu items
+        foreach ($plugins->enabledWith(MenuItems::class) as $instance) {
+            $menuItems = $instance->provideMenuItems();
+            foreach ($menuItems as $item) {
+                $this->push($item);
+            }
+        }
+
+        // Links the administrator added in the menu builder
+        $this->push(...$this->customMenuItems());
+
+        // Apply permission validation
+        $this->validatePermissions($plugins);
+
+        // Apply menu filters
+        $this->applyFilters($plugins);
+
+        // The administrator's hide/rename/re-order choices go last
+        $this->applyOverlay();
+    }
+
+    /** @return array<int, MenuItem> */
+    protected function defaultMenuItems(): array
+    {
+        return [
             (new MenuItem(__('tardis::menu.dashboard'), 'heroicon-o-home'))
                 ->route('tardis.dashboard')
                 ->section(__('tardis::menu.sections.overview'))
@@ -198,45 +229,22 @@ class MenuManager
                 ->permission(Abilities::ROLES)
                 ->section(__('tardis::menu.sections.access'))
                 ->order(70),
-        );
+        ];
+    }
 
-        // Register a sidebar entry for every BREAD definition
-        $this->push(...$this->breadMenuItems());
-
-        // The panel's own profile page: name, email and password.
-        $this->push(
+    /** @return array<int, UserMenuItem> */
+    protected function userMenuItems(): array
+    {
+        return [
             (new UserMenuItem(__('tardis::menu.profile'), 'heroicon-o-user'))
                 ->route('tardis.profile')
                 ->order(0),
-        );
-
-        $this->push(
             (new UserMenuItem(__('tardis::menu.logout'), 'heroicon-o-arrow-left-on-rectangle'))
                 ->route('tardis.logout')
                 ->method('POST')
                 ->divider()
                 ->order(100),
-        );
-
-        // Collect from plugins that provide menu items
-        foreach ($plugins->enabledWith(MenuItems::class) as $instance) {
-            $menuItems = $instance->provideMenuItems();
-            foreach ($menuItems as $item) {
-                $this->push($item);
-            }
-        }
-
-        // Links the administrator added in the menu builder
-        $this->push(...$this->customMenuItems());
-
-        // Apply permission validation
-        $this->validatePermissions($plugins);
-
-        // Apply menu filters
-        $this->applyFilters($plugins);
-
-        // The administrator's hide/rename/re-order choices go last
-        $this->applyOverlay();
+        ];
     }
 
     /** @return array<int, MenuItem> */
