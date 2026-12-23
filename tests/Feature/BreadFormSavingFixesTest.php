@@ -162,6 +162,35 @@ test('datetime field keeps non-zero seconds for edit forms', function () {
         ->assertSet('form.published_at', '2026-12-24T15:30:45');
 });
 
+test('time inputs accept the seconds the edit form fills in', function () {
+    $post = FormSavingPost::create([
+        'title' => 'Seconds',
+        'published_at' => '2026-12-24 15:30:45',
+        'alarm_at' => '07:05:09',
+    ]);
+
+    // Without a step a browser only accepts whole minutes, so it refuses to
+    // submit a form that already holds a value with seconds.
+    $html = Livewire::test('tardis::pages.bread.edit', ['slug' => 'posts', 'id' => $post->id])->html();
+
+    expect($html)->toMatch('/<input type="datetime-local"[^>]*step="any"/')
+        ->toMatch('/<input type="time"[^>]*step="any"/');
+});
+
+test('an inline number input accepts decimals', function () {
+    $definition = $this->source->find('posts')->toArray();
+    $definition['fields'] = array_map(
+        fn (array $field) => $field['name'] === 'price' ? [...$field, 'browse' => true, 'edit' => true, 'inline' => true] : $field,
+        $definition['fields'],
+    );
+    $this->source->save($definition);
+    FormSavingPost::create(['title' => 'Priced', 'price' => 12.5]);
+
+    $html = Livewire::test('tardis::pages.bread.index', ['slug' => 'posts'])->html();
+
+    expect($html)->toMatch('/<input[^>]*type="number"[^>]*step="any"[^>]*data-inline-input/');
+});
+
 test('unique rule without ignore allows updating the same record', function () {
     $first = FormSavingPost::create(['title' => 'A', 'email' => 'a@example.com']);
     $second = FormSavingPost::create(['title' => 'B', 'email' => 'b@example.com']);

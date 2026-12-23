@@ -1,1 +1,1 @@
-<input type="{{ $withTime ? 'datetime-local' : 'date' }}" id="{{ $id }}" wire:model="{{ $model }}" @disabled($disabled) @readonly($readonly) class="input w-full" @foreach ($extraAttributes as $attr => $attrValue) {{ $attr }}="{{ $attrValue }}" @endforeach />
+<input type="{{ $withTime ? 'datetime-local' : 'date' }}" id="{{ $id }}" wire:model="{{ $model }}" @disabled($disabled) @readonly($readonly) class="input w-full" step="any" @foreach ($extraAttributes as $attr => $attrValue) {{ $attr }}="{{ $attrValue }}" @endforeach />
