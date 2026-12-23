@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ViewErrorBag;
@@ -159,4 +160,37 @@ it('pages the folder and keeps the selection across pages', function () {
 
     expect(array_column($picker->get('files'), 'name'))->toBe(['c.jpg'])
         ->and($picker->get('selected'))->toBe(['media/a.jpg']);
+});
+
+it('stores an uploaded file on the configured disk and leaves stored paths untouched', function () {
+    Storage::fake('public');
+
+    $field = (new MediaPickerField('image'))->disk('public')->directory('uploads/picker');
+
+    $path = $field->transform(UploadedFile::fake()->create('document.pdf', 1));
+
+    expect($path)->toBeString()
+        ->and($path)->toStartWith('uploads/picker/')
+        ->and(Storage::disk('public')->exists($path))->toBeTrue()
+        ->and($field->transform('uploads/picker/existing.pdf'))->toBe('uploads/picker/existing.pdf')
+        ->and($field->transform(null))->toBeNull();
+});
+
+it('shows breadcrumbs for the current folder in the picker', function () {
+    Storage::disk('public')->put('media/box/deep/photo.jpg', 'x');
+
+    $picker = Livewire::test('tardis::components.media-picker', [
+        'model' => 'form.image',
+        'showFolders' => true,
+    ])
+        ->dispatch('media-picker-open', model: 'form.image')
+        ->call('navigateTo', 'box/deep')
+        ->assertSee('box')
+        ->assertSee('deep');
+
+    expect($picker->instance()->getBreadcrumbs())->toBe([
+        ['label' => 'Home', 'path' => ''],
+        ['label' => 'box', 'path' => 'box'],
+        ['label' => 'deep', 'path' => 'box/deep'],
+    ]);
 });

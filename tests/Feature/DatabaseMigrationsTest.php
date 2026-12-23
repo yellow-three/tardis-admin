@@ -171,3 +171,14 @@ test('the screen tells where changes go', function () {
     config()->set('tardis.database.migrations.mode', 'off');
     Livewire::test('tardis::pages.database.create')->assertDontSee(__('tardis::database.migrations_notice_migrate'));
 });
+
+test('both database screens show where changes go', function () {
+    createGadgetsThroughScreen();
+
+    config()->set('tardis.database.migrations.mode', 'write');
+
+    Livewire::test('tardis::pages.database.create')
+        ->assertSee(__('tardis::database.migrations_notice_write'));
+    Livewire::test('tardis::pages.database.edit', ['table' => 'gadgets'])
+        ->assertSee(__('tardis::database.migrations_notice_write'));
+});

@@ -60,7 +60,7 @@ test('the image field stores a resized original and its thumbnails', function ()
     expect(imageSize($disk->get($path)))->toBe([400, 200])
         ->and($disk->exists(ImageField::thumbnailPath($path, 'small')))->toBeTrue()
         ->and(imageSize($disk->get(ImageField::thumbnailPath($path, 'small'))))->toBe([100, 100])
-        ->and(collect($disk->allFiles())->filter(fn ($f) => str_contains($f, 'bad')))->toBeEmpty()
+        ->and($disk->allFiles())->toEqualCanonicalizing([$path, ImageField::thumbnailPath($path, 'small')])
         ->and($field->thumbnailUrl($path, 'small'))->toEndWith(ImageField::thumbnailPath($path, 'small'))
         ->and($field->thumbnailUrl($path, 'missing'))->toEndWith($path);
 });

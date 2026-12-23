@@ -9,6 +9,7 @@ use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tardis\Auth\Abilities;
 use Tardis\Auth\BreadAuthorization;
+use Tardis\Media\MediaBreadcrumbs;
 use Tardis\Media\MediaManager;
 use Tardis\Media\MediaSettings;
 use Tardis\Media\MediaUsage;
@@ -473,19 +474,7 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
 
     public function getBreadcrumbs(): array
     {
-        $parts = $this->currentPath ? explode('/', $this->currentPath) : [];
-        $breadcrumbs = [['label' => 'Home', 'path' => '']];
-
-        $current = '';
-        foreach ($parts as $part) {
-            if ($part === '') {
-                continue;
-            }
-            $current = $current ? $current.'/'.$part : $part;
-            $breadcrumbs[] = ['label' => $part, 'path' => $current];
-        }
-
-        return $breadcrumbs;
+        return MediaBreadcrumbs::forPath($this->currentPath);
     }
 
     protected function isDirectory(string $relativePath): bool

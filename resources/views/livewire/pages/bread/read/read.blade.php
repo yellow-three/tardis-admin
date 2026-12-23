@@ -44,7 +44,6 @@
                         ? Translation::value($stored, $locales)
                         : ($formField?->read($stored) ?? $stored ?? '-');
                     $valueLocale = $translatable ? Translation::sourceLocale($stored, $locales) : null;
-                    $imageUrl = $formField instanceof \Tardis\Formfields\Types\ImageField ? $formField->thumbnailUrlFor($stored) : null;
                     $isRelation = \Tardis\Bread\BreadQuery::showsRelation($field);
                     $relationCell = $isRelation ? $this->relationCell($this->recordModel, $field) : null;
                 @endphp
@@ -69,21 +68,8 @@
                     <div class="mt-1 text-base font-medium">
                         @if ($isRelation && $relationCell !== null)
                             <x-tardis::relation-cell :cell="$relationCell" />
-                        @elseif ($formField instanceof \Tardis\Formfields\Types\ImageField)
-                            @if ($imageUrl)
-                                <img src="{{ $imageUrl }}" alt="" class="h-8 w-8 rounded-box object-cover border border-base-300" loading="lazy" />
-                            @else
-                                {{ \Tardis\Formfields\Formfield::text($value) ?? '-' }}
-                            @endif
-                        @elseif ($formField && $formField->type() === 'color')
-                            @if (is_string($stored) && $stored !== '' && \Tardis\Theme\Theme::isSafeColor($stored))
-                                <span class="inline-flex items-center gap-2">
-                                    <span class="h-4 w-4 shrink-0 rounded-box border border-base-300" style="background-color: {{ $stored }}"></span>
-                                    <span class="font-mono">{{ $stored }}</span>
-                                </span>
-                            @else
-                                {{ \Tardis\Formfields\Formfield::text($value) ?? '-' }}
-                            @endif
+                        @elseif ($formField instanceof \Tardis\Formfields\Types\ImageField || ($formField && $formField->type() === 'color'))
+                            <x-tardis::field-value :field="$formField" :value="$stored" :text="$value" />
                         @else
                             {{ \Tardis\Formfields\Formfield::text($value) ?? '-' }}
                         @endif

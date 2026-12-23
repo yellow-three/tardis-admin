@@ -6,6 +6,7 @@ namespace Tardis\Bread\Livewire;
 
 use Tardis\Auth\BreadAuthorization;
 use Tardis\Bread\BreadDefinition;
+use Tardis\Bread\BreadLayoutResolver;
 use Tardis\Bread\BreadManager;
 
 /**
@@ -80,6 +81,44 @@ trait ReadsBreadDefinition
         }
 
         return $bread;
+    }
+
+    /**
+     * The fields for a named view layout (layout.view / layout.read), in the
+     * layout's order and restricted by the page's scope. Null when there is no
+     * usable view layout, so the page falls back to its own field list.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    protected function viewLayoutFields(string $scope): ?array
+    {
+        $layout = $this->bread['layout'] ?? [];
+        $viewLayout = $layout['view'] ?? $layout['read'] ?? [];
+
+        if (empty($viewLayout) || ! is_array($viewLayout)) {
+            return null;
+        }
+
+        $result = [];
+        foreach ($viewLayout as $item) {
+            if (is_string($item)) {
+                $field = collect($this->fields)->first(fn ($f) => ($f['name'] ?? null) === $item);
+                if ($field && ($field['read'] ?? true)) {
+                    $result[] = $field;
+                }
+            } elseif (is_array($item) && isset($item['name'])) {
+                $field = collect($this->fields)->first(fn ($f) => ($f['name'] ?? null) === $item['name']);
+                if ($field && ($field['read'] ?? true)) {
+                    $result[] = array_merge($field, $item);
+                }
+            }
+        }
+
+        if ($result === []) {
+            return null;
+        }
+
+        return app(BreadLayoutResolver::class)->filter($result, $this->slug, $scope);
     }
 
     /** The definition behind $slug; a missing one is a 404. */
