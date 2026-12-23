@@ -258,7 +258,8 @@ test('a relation label column also tries author, subject and code before the key
         $table->string('code')->nullable();
     });
 
-    $model = new class extends Model {
+    $model = new class extends Model
+    {
         protected $table = 'rel_label_fallback';
 
         public $timestamps = false;

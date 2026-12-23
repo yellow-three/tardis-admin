@@ -10,6 +10,7 @@ use Livewire\Livewire;
 use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadManager;
 use Tardis\Bread\BreadQuery;
+use Tardis\Bread\Livewire\ReadsBreadDefinition;
 use Tardis\Bread\Sources\JsonBreadSource;
 use Tardis\Contracts\Plugins\AuthorizationPlugin;
 use Tardis\Plugins\PluginManager;
@@ -123,7 +124,7 @@ test('a map layout honours a field ability and hides the field from list, layout
     $this->source->save(browseLayoutBread());
 
     $definition = app(BreadManager::class)->find('browse-layout-posts');
-    $display = \Tardis\Bread\Livewire\ReadsBreadDefinition::withoutHiddenFields($definition->toDisplayArray());
+    $display = ReadsBreadDefinition::withoutHiddenFields($definition->toDisplayArray());
 
     expect(array_keys($display['layout']['list']))->toBe(['title', 'body'])
         ->and(array_keys($display['layout']['browse']))->toBe(['title', 'body']);
@@ -174,7 +175,7 @@ test('untouched builder save keeps the list and form behaviour of a map layout w
         'searchable' => $before->searchable(),
     ];
 
-    app()->instance(\Tardis\Bread\Sources\JsonBreadSource::class, $this->source);
+    app()->instance(JsonBreadSource::class, $this->source);
     Livewire::test('tardis::pages.bread-builder', ['slug' => 'browse-layout-posts'])
         ->call('save')
         ->assertHasNoErrors();
