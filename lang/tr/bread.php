@@ -125,4 +125,6 @@ return [
     ],
     'export_xlsx' => 'Excel dışa aktar',
     'other_fields' => 'Diğer',
+    'yes' => 'Evet',
+    'no' => 'Hayır',
 ];

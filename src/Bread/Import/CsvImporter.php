@@ -15,7 +15,6 @@ use Tardis\Bread\BreadDefinition;
 use Tardis\Bread\BreadQuery;
 use Tardis\Bread\BreadSaver;
 use Tardis\Bread\Export\CsvExporter;
-use Tardis\Bread\FieldOptions;
 use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
 use Tardis\Bread\MissingColumnsException;
@@ -254,7 +253,13 @@ final class CsvImporter
     {
         $value = $this->value($cell);
 
-        if ($value === null || ! FieldOptions::fromModel($field)) {
+        if ($value === null) {
+            return $value;
+        }
+
+        $choiceTypes = ['select', 'radio', 'select_multiple', 'checkbox'];
+
+        if (! in_array($field['type'] ?? null, $choiceTypes, true) || ! is_array($field['options'] ?? null)) {
             return $value;
         }
 
@@ -268,7 +273,7 @@ final class CsvImporter
             ), fn (?string $item): bool => $item !== null && $item !== ''));
         }
 
-        if (in_array($field['type'] ?? null, ['select', 'radio'], true)) {
+        if (in_array($field['type'] ?? null, ['select', 'radio', 'checkbox'], true)) {
             return $this->choiceKey($field, $value);
         }
 

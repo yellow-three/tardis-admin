@@ -127,4 +127,6 @@ return [
     ],
     'export_xlsx' => 'تصدير Excel',
     'other_fields' => 'أخرى',
+    'yes' => 'نعم',
+    'no' => 'لا',
 ];

@@ -88,7 +88,11 @@ final class CsvExporter
             return (string) Translation::value($value, $field['locales'] ?? null);
         }
 
-        if (isset($this->formfields[$name])) {
+        // Choice labels are accepted back by CsvImporter; booleans, dates and
+        // times keep their stored value so the file imports unchanged.
+        $rawTypes = ['toggle', 'checkbox', 'date', 'datetime', 'time'];
+
+        if (isset($this->formfields[$name]) && ! in_array($field['type'] ?? '', $rawTypes, true)) {
             $value = $this->formfields[$name]->browse($value);
         }
 

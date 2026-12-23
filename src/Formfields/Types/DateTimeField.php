@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
+use Tardis\Formfields\Concerns\FormatsTemporal;
 use Tardis\Formfields\Formfield;
 
 class DateTimeField extends Formfield
 {
+    use FormatsTemporal;
+
     protected array $configurable = ['with_time' => 'withTime'];
 
     public bool $withTime = true;
@@ -39,5 +42,15 @@ class DateTimeField extends Formfield
         return [
             'withTime' => $this->withTime,
         ];
+    }
+
+    public function browse(mixed $value): mixed
+    {
+        return $this->formatTemporal($value, $this->withTime ? 'Y-m-d H:i' : 'Y-m-d', true);
+    }
+
+    public function read(mixed $value): mixed
+    {
+        return $this->browse($value);
     }
 }

@@ -51,7 +51,7 @@ trait HasOptions
      */
     public function browse(mixed $value): mixed
     {
-        return $this->optionsFromModel ? $this->optionLabels($value) : $value;
+        return $this->optionLabels($value);
     }
 
     public function read(mixed $value): mixed
