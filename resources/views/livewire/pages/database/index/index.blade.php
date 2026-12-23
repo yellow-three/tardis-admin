@@ -113,7 +113,7 @@
                             @forelse ($columns as $col)
                                 <tr wire:key="column-{{ $col['name'] }}">
                                     <td class="font-semibold">{{ $col['name'] }}</td>
-                                    <td><code class="text-xs">{{ $col['type'] ?? 'unknown' }}</code></td>
+                                    <td><code class="text-xs">{{ $col['type'] ?? __('tardis::database.unknown') }}</code></td>
                                     <td>{{ ! empty($col['nullable']) ? 'YES' : '' }}</td>
                                     <td class="text-xs">{{ $col['default'] === null ? 'NULL' : $col['default'] }}</td>
                                     <td>

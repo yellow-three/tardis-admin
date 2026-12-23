@@ -346,7 +346,7 @@
                         <div class="min-w-0">
                             <h2 class="card-title text-lg break-all">{{ $infoFile['name'] }}</h2>
                             <div class="flex flex-wrap items-center gap-2 mt-1">
-                                <div class="badge badge-ghost badge-sm uppercase">{{ $infoFile['mime_type'] ?? 'directory' }}</div>
+                                <div class="badge badge-ghost badge-sm uppercase">{{ $infoFile['mime_type'] ?? __('tardis::media.directory') }}</div>
                                 <span class="text-xs text-base-content/50">{{ $this->formatSize($infoFile['size'] ?? 0) }}</span>
                             </div>
                         </div>
@@ -370,7 +370,7 @@
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-base-content/70">{{ __('tardis::media.type') }}</span>
-                                <span class="font-medium">{{ $infoFile['mime_type'] ?? 'directory' }}</span>
+                                <span class="font-medium">{{ $infoFile['mime_type'] ?? __('tardis::media.directory') }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-base-content/70">{{ __('tardis::media.size') }}</span>

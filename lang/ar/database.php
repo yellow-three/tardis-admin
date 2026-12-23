@@ -75,4 +75,5 @@ return [
     'migration_written' => 'كُتب الترحيل في :file. شغّل php artisan migrate لتطبيقه هنا، وأضفه إلى الإيداع لبقية البيئات.',
     'migrations_notice_migrate' => 'يُكتب كل تغيير كترحيل ضمن database/migrations ويُنفَّذ فورًا؛ أضف الملف إلى الإيداع لتحصل البيئات الأخرى على التغيير نفسه.',
     'migrations_notice_write' => 'تُكتب التغييرات كترحيلات فقط ضمن database/migrations؛ شغّل php artisan migrate لتطبيقها.',
+    'unknown' => 'غير معروف',
 ];

@@ -89,4 +89,5 @@ return [
     'not_used' => 'Utilisé par aucun enregistrement ni réglage.',
     'usage_setting' => 'Réglage',
     'still_used' => 'Ce fichier est encore utilisé à :count endroit.|Ce fichier est encore utilisé à :count endroits.',
+    'directory' => 'Dossier',
 ];

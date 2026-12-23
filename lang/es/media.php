@@ -89,4 +89,5 @@ return [
     'not_used' => 'Ningún registro ni ajuste lo usa.',
     'usage_setting' => 'Ajuste',
     'still_used' => 'Este archivo aún se usa en :count lugar.|Este archivo aún se usa en :count lugares.',
+    'directory' => 'Directorio',
 ];

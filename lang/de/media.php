@@ -89,4 +89,5 @@ return [
     'not_used' => 'Von keinem Datensatz und keiner Einstellung verwendet.',
     'usage_setting' => 'Einstellung',
     'still_used' => 'Diese Datei wird noch an :count Stelle verwendet.|Diese Datei wird noch an :count Stellen verwendet.',
+    'directory' => 'Verzeichnis',
 ];

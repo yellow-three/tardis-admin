@@ -218,7 +218,7 @@
                                                 value="1"
                                             />
                                             <span class="text-sm {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? 'text-success font-medium' : 'text-base-content/40' }}">
-                                                {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? 'Enabled' : 'Disabled' }}
+                                                {{ ($this->values[$activeGroup][$setting['key']] ?? false) ? __('tardis::settings.enabled') : __('tardis::settings.disabled') }}
                                             </span>
                                         </label>
 

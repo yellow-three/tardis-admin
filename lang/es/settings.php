@@ -95,4 +95,6 @@ return [
         'slug' => 'Slug',
         'tags' => 'Etiquetas',
     ],
+    'enabled' => 'Activado',
+    'disabled' => 'Desactivado',
 ];
