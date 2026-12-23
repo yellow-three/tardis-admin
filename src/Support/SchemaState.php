@@ -24,19 +24,16 @@ class SchemaState
         $key = $connection ?? (string) config('database.default');
 
         if (! array_key_exists($key, $this->tables)) {
-            $this->tables[$key] = array_values(Schema::connection($connection)->getTableListing(schemaQualified: false));
-        }
+            $schema = Schema::connection($connection);
 
-        $tables = $this->tables[$key];
-
-        if (in_array($table, $tables, true)) {
-            return true;
+            // Without a schema MySQL lists the tables of every database the
+            // user can see, so another application's table would count as ours.
+            $this->tables[$key] = array_values($schema->getTableListing($schema->getCurrentSchemaListing(), schemaQualified: false));
         }
 
         $prefix = Schema::connection($connection)->getConnection()->getTablePrefix();
-        $prefixed = $prefix.$table;
 
-        return $prefixed !== $table && in_array($prefixed, $tables, true);
+        return in_array($prefix.$table, $this->tables[$key], true);
     }
 
     /** Forget the cached listing (after migrations, or for tests that create tables). */
