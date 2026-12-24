@@ -233,6 +233,19 @@ jobs:
           extensions: json, mbstring, openssl, sqlite, pdo, pdo_sqlite, gd
           tools: composer
 
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-lowest-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-lowest-
+            ${{ runner.os }}-composer-
+
       # openspout/openspout is optional and has no patched release for PHP 8.3
       # (GHSA-84qc-g7hh-cwgg); there the Excel tests are skipped.
       - name: Leave the Excel library out on PHP 8.3
@@ -264,6 +277,19 @@ jobs:
           extensions: json, mbstring, openssl, sqlite, pdo, pdo_sqlite, gd
           tools: composer
 
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-next-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-next-
+            ${{ runner.os }}-composer-
+
       - name: Install development versions
         run: |
           composer config minimum-stability dev
@@ -292,6 +318,19 @@ jobs:
           php-version: 8.5
           extensions: json, mbstring, openssl, sqlite, pdo, pdo_sqlite, gd
           tools: composer
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-next-major-${{ hashFiles('composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-next-major-
+            ${{ runner.os }}-composer-
 
       - name: Install Laravel master
         run: |
