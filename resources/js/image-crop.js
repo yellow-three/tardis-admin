@@ -57,12 +57,30 @@ export default function imageCrop(config) {
                 return;
             }
 
-            this.stageWidth = image.clientWidth;
-            this.stageHeight = image.clientHeight;
+            const rect = image.getBoundingClientRect();
 
-            if (this.box) {
-                this.box = this.clampRect(this.box);
+            // Not laid out (a hidden tab or a page still loading): keep the
+            // selection instead of squeezing it into nothing.
+            if (!rect.width || !rect.height) {
+                return;
             }
+
+            // The image got another size on screen, so the selection follows
+            // it and keeps covering the same part of the picture.
+            if (this.box && this.stageWidth && this.stageHeight) {
+                const scaleX = rect.width / this.stageWidth;
+                const scaleY = rect.height / this.stageHeight;
+
+                this.box = {
+                    x: this.box.x * scaleX,
+                    y: this.box.y * scaleY,
+                    w: this.box.w * scaleX,
+                    h: this.box.h * scaleY,
+                };
+            }
+
+            this.stageWidth = rect.width;
+            this.stageHeight = rect.height;
         },
 
         ratio() {

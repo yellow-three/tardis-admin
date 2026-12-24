@@ -29,7 +29,16 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ### Deprecated
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
+### Security
+- Excel export and import are tested with `openspout/openspout` ^5.16.1 (PHP 8.4+), the first release that fixes a memory exhaustion by crafted `.xlsx` files ([GHSA-84qc-g7hh-cwgg](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)). Applications with 4.x installed should upgrade it, or set `tardis.bread.xlsx` to `false` on PHP 8.3, which has no fixed release.
+
 ### Fixed
+- Cropping a phone photo cut another area than the one selected, or refused it as outside the image: GD ignores the EXIF orientation browsers follow. Crops, thumbnails and resized uploads now come out upright, without needing the `exif` extension.
+- The media library links a file to its edit (and crop) screen, which no link led to; the "Tags" box there, which never saved anything, is gone.
+- The crop selection follows the image when the window changes size.
+- Saving, cropping and deleting on the media edit screen show a message and are written to the activity log.
+- The media library, the media edit screen and the media picker field no longer show buttons for actions the user has no permission for (they ended in a 403).
+- Image processing no longer raises `imagedestroy()` deprecations on PHP 8.5.
 - Requests that arrive together on a fresh install no longer fail with "mkdir(): File exists" while the storage folders are created.
 - The BREAD builder shows Browse/Read/Edit/Add ticked for a field whose definition leaves them out; they were on but looked off. Menu dividers are a thin line again and the hidden skip link no longer shows its edge.
 - Folder names in the media library's grid are readable on light themes, and the search boxes of Media and Settings show their icon.

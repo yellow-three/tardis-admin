@@ -83,7 +83,6 @@ function mediaCropBrowserImage(): string
     ob_start();
     imagejpeg($image, null, 90);
     $bytes = (string) ob_get_clean();
-    imagedestroy($image);
 
     return $bytes;
 }
@@ -162,6 +161,21 @@ test('a dragged selection is saved as a new media file and opened for editing', 
             true,
         )
         ->wait(1)
+        // A smaller image on screen takes the selection with it.
+        ->assertScript(
+            'function() {
+                const image = document.querySelector(\'img[x-ref="image"]\');
+                const box = () => document.querySelector(".cursor-move").getBoundingClientRect().width;
+                const before = box();
+                image.style.width = "100px";
+                image.style.height = "75px";
+                window.dispatchEvent(new Event("resize"));
+                return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+                    resolve(Math.abs(box() / before - 0.5) < 0.05);
+                })));
+            }',
+            true,
+        )
         ->click('[data-crop-save-copy]')
         ->wait(2);
 

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tardis\Auth\Abilities;
+use Tardis\Bread\ActivityLogger;
 use Tardis\Contracts\Plugins\AuthorizationPlugin;
 use Tardis\Media\ImageProcessor;
 use Tardis\Media\MediaManager;
@@ -58,7 +59,6 @@ function mediaCropBytes(int $width, int $height, string $mimeType = 'image/jpeg'
     $mimeType === 'image/gif' ? imagegif($image) : imagejpeg($image, null, 90);
 
     $bytes = (string) ob_get_clean();
-    imagedestroy($image);
 
     return $bytes;
 }
@@ -292,4 +292,95 @@ test('only a croppable raster image gets the crop tool', function () {
 
     Livewire::test('tardis::pages.media-edit', ['id' => $pdf->id])
         ->assertDontSee('tardisImageCrop', false);
+});
+
+test('the edit screen offers only the actions the user may take', function () {
+    $media = mediaCropSeed();
+
+    $edit = fn (array $abilities) => tap(null, fn () => mediaCropAllows($abilities))
+        ?? Livewire::test('tardis::pages.media-edit', ['id' => $media->id]);
+
+    $edit([Abilities::MEDIA_RENAME])
+        ->assertDontSeeHtml('wire:click="delete"')
+        ->assertDontSeeHtml('tardisImageCrop');
+
+    $edit([Abilities::MEDIA_RENAME, Abilities::MEDIA_UPLOAD])
+        ->assertDontSeeHtml('wire:click="delete"')
+        ->assertSeeHtml('data-crop-save-copy')
+        ->assertDontSeeHtml('data-crop-save-replace');
+
+    $edit([Abilities::MEDIA_RENAME, Abilities::MEDIA_DELETE])
+        ->assertSeeHtml('wire:click="delete"')
+        ->assertDontSeeHtml('data-crop-save-copy')
+        ->assertSeeHtml('data-crop-save-replace');
+});
+
+test('saving and replacing tell the user it worked', function () {
+    $media = mediaCropSeed();
+
+    Livewire::test('tardis::pages.media-edit', ['id' => $media->id])
+        ->set('caption', 'New caption')
+        ->call('save')
+        ->assertDispatched('tardis-toast', message: __('tardis::media.updated_successfully'), type: 'success')
+        ->call('cropReplace', 0, 0, 20, 20)
+        ->assertDispatched('tardis-toast', message: __('tardis::media.cropped_successfully'), type: 'success');
+
+    expect($media->refresh()->caption)->toBe('New caption');
+});
+
+test('the media screen links a file to its edit screen', function () {
+    $media = mediaCropSeed();
+    Storage::disk('public')->put('media/loose.jpg', mediaCropBytes(10, 10));
+    $url = route('tardis.media.edit', ['id' => $media->id]);
+
+    Livewire::test('tardis::pages.media-browser')
+        ->call('showFileInfo', 'photo.jpg')
+        ->assertSeeHtml($url)
+        // On the disk but without a row: nothing to edit.
+        ->call('showFileInfo', 'loose.jpg')
+        ->assertDontSee(__('tardis::media.edit_media'));
+
+    mediaCropAllows([Abilities::MEDIA_BROWSE]);
+
+    Livewire::test('tardis::pages.media-browser')
+        ->call('showFileInfo', 'photo.jpg')
+        ->assertDontSeeHtml($url);
+});
+
+test('the media screen shows a button only with its ability', function (string $ability, string $marker) {
+    mediaCropSeed();
+
+    $screen = fn () => Livewire::test('tardis::pages.media-browser')
+        ->set('viewMode', 'list')
+        ->call('showFileInfo', 'photo.jpg')
+        ->call('toggleSelect', 'photo.jpg');
+
+    mediaCropAllows([Abilities::MEDIA_BROWSE]);
+    $screen()->assertDontSeeHtml($marker);
+
+    mediaCropAllows([Abilities::MEDIA_BROWSE, $ability]);
+    $screen()->assertSeeHtml($marker);
+})->with([
+    'upload' => [Abilities::MEDIA_UPLOAD, 'wire:model.live="newUploads"'],
+    'new folder' => [Abilities::MEDIA_UPLOAD, "\$set('showNewDirModal', true)"],
+    'rename' => [Abilities::MEDIA_RENAME, 'wire:click="confirmRename('],
+    'delete' => [Abilities::MEDIA_DELETE, 'wire:click="confirmDelete('],
+    'delete selected' => [Abilities::MEDIA_DELETE, 'wire:click="bulkDelete"'],
+]);
+
+test('editing, cropping and deleting go to the activity log', function () {
+    $media = mediaCropSeed();
+    $log = $this->spy(ActivityLogger::class);
+
+    Livewire::test('tardis::pages.media-edit', ['id' => $media->id])
+        ->call('save')
+        ->call('cropAsCopy', 0, 0, 20, 20)
+        ->call('cropReplace', 0, 0, 20, 20)
+        ->call('delete');
+
+    foreach (['updated' => 1, 'cropped' => 2, 'deleted' => 1] as $action => $times) {
+        $log->shouldHaveReceived('audit')
+            ->withArgs(fn (string $type, string $logged) => $type === 'tardis.media' && $logged === $action)
+            ->times($times);
+    }
 });

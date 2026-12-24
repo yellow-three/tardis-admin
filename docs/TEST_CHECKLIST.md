@@ -187,7 +187,7 @@ Her tipi bir BREAD'de ekleyip **ekle → düzenle → oku → boş bırak → ge
 - `required` çevrilebilir alan varsayılan olarak **her dilde** dolu olmalı (`tardis.translation.validation` ile gevşetilir).
 - Yeni bir BREAD oluşturunca `route:cache` kullanılıyorsa cache'in yeniden oluşturulması gerekir.
 - Settings'teki varsayılan light/dark tema seçimi yalnızca yerleşik iki temayı listeliyor; özel temalar oraya bağlı değil.
-- Medya kırpma (crop) yok.
+- Medya kırpma GIF dosyalarında yok (animasyon kaybolurdu).
 - Komut çalıştırıcı bilerek kapalı gelir.
 
 ## Hata bildirimi

@@ -13,6 +13,7 @@ use Tardis\Media\MediaBreadcrumbs;
 use Tardis\Media\MediaManager;
 use Tardis\Media\MediaSettings;
 use Tardis\Media\MediaUsage;
+use Tardis\Support\ModelResolver;
 
 new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] class extends Component
 {
@@ -79,8 +80,6 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
 
     public bool $showInfoSection = true;
 
-    public bool $showTagsSection = false;
-
     public ?array $infoFile = null;
 
     /** @var list<array{source: string, label: string, url: ?string}> where the file in the info or delete dialog is used */
@@ -101,6 +100,22 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
     public function mount(): void
     {
         $this->loadFiles();
+    }
+
+    /** The buttons follow the same abilities the actions below check. */
+    public function canUpload(): bool
+    {
+        return app(BreadAuthorization::class)->allowsAbility(Abilities::MEDIA_UPLOAD);
+    }
+
+    public function canRename(): bool
+    {
+        return app(BreadAuthorization::class)->allowsAbility(Abilities::MEDIA_RENAME);
+    }
+
+    public function canDelete(): bool
+    {
+        return app(BreadAuthorization::class)->allowsAbility(Abilities::MEDIA_DELETE);
     }
 
     public function loadFiles(): void
@@ -304,7 +319,8 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
 
         if ($info) {
             $this->fileUsage = $this->usageOf($path);
-            $this->infoFile = $info;
+            // A file put on the disk by other means has no row to edit.
+            $this->infoFile = $info + ['media_id' => ModelResolver::media()::query()->where('path', $info['path'])->value('id')];
             $this->showInfoModal = true;
         }
     }

@@ -208,6 +208,10 @@ test('the SVG sanitizer drops style elements and xml:base attributes', function 
 
 // P3: a leading '=' must never become a live formula in a spreadsheet.
 test('an XLSX export writes values as strings and neutralises formula prefixes', function (): void {
+    if (! class_exists(XlsxReader::class)) {
+        $this->markTestSkipped('openspout is not available');
+    }
+
     SecurityOutputExportPost::create(['title' => '=HYPERLINK("http://evil.test")']);
     SecurityOutputExportPost::create(['title' => '+cmd|calc']);
 
@@ -225,7 +229,7 @@ test('an XLSX export writes values as strings and neutralises formula prefixes',
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $row) {
             /** @var Row $row */
-            $cells[] = $row->getCellAtIndex(0);
+            $cells[] = $row->cells[0];
         }
 
         break;

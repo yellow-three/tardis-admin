@@ -264,7 +264,7 @@ See [docs/PLUGIN_GUIDE.md](https://github.com/yellow-three/tardis/blob/master/do
 
 ## Export and import
 
-Every BREAD list exports what it shows (columns, search, filters, sort) as CSV, and imports a CSV through the same validation and abilities as the forms. Install `openspout/openspout` (`composer require openspout/openspout`) and an *Export Excel* button appears next to it; `.xlsx` files are then accepted by the import too (first sheet, same header rules). Without the package only CSV is offered; `tardis.bread.xlsx = false` hides Excel even when it is installed.
+Every BREAD list exports what it shows (columns, search, filters, sort) as CSV, and imports a CSV through the same validation and abilities as the forms. Install `openspout/openspout` (`composer require openspout/openspout`) and an *Export Excel* button appears next to it; `.xlsx` files are then accepted by the import too (first sheet, same header rules). Use version 5.16.1 or later (PHP 8.4+): older ones let a crafted `.xlsx` upload exhaust the server's memory ([GHSA-84qc-g7hh-cwgg](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)). On PHP 8.3, which has no fixed release, set `tardis.bread.xlsx = false` if the package is installed. Without the package only CSV is offered; `tardis.bread.xlsx = false` hides Excel even when it is installed.
 
 ## List views, inline editing and duplicates
 

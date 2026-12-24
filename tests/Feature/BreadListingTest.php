@@ -536,6 +536,10 @@ function xlsxRows(string $contents): array
 }
 
 test('the list exports what it shows as Excel, with formulas kept as text', function () {
+    if (! class_exists(Writer::class)) {
+        $this->markTestSkipped('openspout is not available');
+    }
+
     Carbon::setTestNow('2026-11-22 10:00:00');
     (new JsonBreadSource($this->path))->save(listingBread());
     ListingArticle::create(['title' => '=HYPERLINK("http://x")', 'body' => 'formula', 'views' => 3]);
@@ -553,6 +557,10 @@ test('the list exports what it shows as Excel, with formulas kept as text', func
 });
 
 test('an Excel file is imported through the same rules as a CSV', function () {
+    if (! class_exists(Writer::class)) {
+        $this->markTestSkipped('openspout is not available');
+    }
+
     $this->artisan('migrate');
     (new JsonBreadSource($this->path))->save(listingBread());
 
@@ -573,6 +581,10 @@ test('an Excel file is imported through the same rules as a CSV', function () {
 });
 
 test('the import dialog names Excel when Excel import is available', function () {
+    if (! class_exists(Writer::class)) {
+        $this->markTestSkipped('openspout is not available');
+    }
+
     (new JsonBreadSource($this->path))->save(listingBread());
 
     Livewire::test('tardis::pages.bread.index', ['slug' => 'articles'])
