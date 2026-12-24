@@ -39,6 +39,12 @@ jobs:
           key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
           restore-keys: ${{ runner.os }}-composer-
 
+      # openspout/openspout is optional and has no patched release for PHP 8.3
+      # (GHSA-84qc-g7hh-cwgg); there the Excel tests are skipped.
+      - name: Leave the Excel library out on PHP 8.3
+        if: matrix.php == '8.3'
+        run: composer remove --dev openspout/openspout --no-update --no-interaction
+
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
@@ -100,6 +106,12 @@ jobs:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
           restore-keys: ${{ runner.os }}-composer-
+
+      # openspout/openspout is optional and has no patched release for PHP 8.3
+      # (GHSA-84qc-g7hh-cwgg); there the Excel tests are skipped.
+      - name: Leave the Excel library out on PHP 8.3
+        if: matrix.php == '8.3'
+        run: composer remove --dev openspout/openspout --no-update --no-interaction
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -220,6 +232,11 @@ jobs:
           php-version: 8.3
           extensions: json, mbstring, openssl, sqlite, pdo, pdo_sqlite, gd
           tools: composer
+
+      # openspout/openspout is optional and has no patched release for PHP 8.3
+      # (GHSA-84qc-g7hh-cwgg); there the Excel tests are skipped.
+      - name: Leave the Excel library out on PHP 8.3
+        run: composer remove --dev openspout/openspout --no-update --no-interaction
 
       # The lowest version of every dependency composer.json allows: proves
       # the declared minimums (laravel/framework ^13.0, livewire ^4.0, ...)

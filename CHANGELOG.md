@@ -29,6 +29,9 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ### Deprecated
 - `Tardis\Formfields\DynamicInput` (and its old name `Tardis\Classes\DynamicInput`) is deprecated: nothing in Tardis uses it, and it is removed in 2.0 with no replacement; constructing it logs a deprecation (R76).
 
+### Security
+- Excel export and import are tested with `openspout/openspout` ^5.16.1 (PHP 8.4+), the first release that fixes a memory exhaustion by crafted `.xlsx` files ([GHSA-84qc-g7hh-cwgg](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)). Applications with 4.x installed should upgrade it, or set `tardis.bread.xlsx` to `false` on PHP 8.3, which has no fixed release.
+
 ### Fixed
 - Cropping a phone photo cut another area than the one selected, or refused it as outside the image: GD ignores the EXIF orientation browsers follow. Crops, thumbnails and resized uploads now come out upright, without needing the `exif` extension.
 - The media library links a file to its edit (and crop) screen, which no link led to; the "Tags" box there, which never saved anything, is gone.

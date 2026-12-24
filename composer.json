@@ -43,7 +43,7 @@
     "require-dev": {
         "larastan/larastan": "^3.15",
         "laravel/pint": "^1.27",
-        "openspout/openspout": "^4.28",
+        "openspout/openspout": "^5.16.1",
         "orchestra/testbench": "^11.1",
         "pestphp/pest": "^4.7",
         "pestphp/pest-plugin-browser": "^4.3",
@@ -53,7 +53,7 @@
     },
     "suggest": {
         "bacon/bacon-qr-code": "Draws a QR code when a user turns on two-factor authentication (^3.0).",
-        "openspout/openspout": "Adds Excel (.xlsx) export and import to BREAD lists next to CSV (^4.28)."
+        "openspout/openspout": "Adds Excel (.xlsx) export and import to BREAD lists next to CSV (^5.16.1, which needs PHP 8.4)."
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
