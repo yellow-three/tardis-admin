@@ -310,7 +310,7 @@ class MediaManager
      *
      * @param  array<string, mixed>  $values
      */
-    protected function audit(string $action, array $values, int|string $id = 0): void
+    public function audit(string $action, array $values, int|string $id = 0): void
     {
         app(ActivityLogger::class)->audit('tardis.media', $action, $values, $id);
     }

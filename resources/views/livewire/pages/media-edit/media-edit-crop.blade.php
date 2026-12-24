@@ -62,12 +62,16 @@
             <p class="text-xs text-base-content/60">{{ __('tardis::media.crop_hint') }}</p>
 
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary btn-sm" data-crop-save-copy x-on:click="saveCopy()" x-bind:disabled="busy || !box">
-                    {{ __('tardis::media.crop_save_copy') }}
-                </button>
-                <button type="button" class="btn btn-warning btn-sm" data-crop-save-replace x-on:click="confirmOpen = true" x-bind:disabled="busy || !box">
-                    {{ __('tardis::media.crop_replace') }}
-                </button>
+                @if ($this->canCropToCopy())
+                    <button type="button" class="btn btn-primary btn-sm" data-crop-save-copy x-on:click="saveCopy()" x-bind:disabled="busy || !box">
+                        {{ __('tardis::media.crop_save_copy') }}
+                    </button>
+                @endif
+                @if ($this->canCropInPlace())
+                    <button type="button" class="btn btn-warning btn-sm" data-crop-save-replace x-on:click="confirmOpen = true" x-bind:disabled="busy || !box">
+                        {{ __('tardis::media.crop_replace') }}
+                    </button>
+                @endif
             </div>
         </div>
 

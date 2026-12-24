@@ -194,3 +194,18 @@ it('shows breadcrumbs for the current folder in the picker', function () {
         ['label' => 'deep', 'path' => 'box/deep'],
     ]);
 });
+
+it('offers the library only to a user who may browse it', function () {
+    view()->share('errors', new ViewErrorBag);
+
+    $render = fn (): string => Blade::render(
+        '<x-tardis::form-field :field="$field" />',
+        ['field' => new MediaPickerField('image', 'Image')],
+    );
+
+    pickerGateAllows([]);
+    expect($render())->not->toContain("\$dispatch('media-picker-open'")->toContain('wire:model="');
+
+    pickerGateAllows([Abilities::MEDIA_BROWSE]);
+    expect($render())->toContain("\$dispatch('media-picker-open'");
+});

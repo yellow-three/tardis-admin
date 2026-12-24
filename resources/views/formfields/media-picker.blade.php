@@ -14,15 +14,18 @@
             @disabled($disabled) @readonly($readonly || $multiple)
             @foreach ($extraAttributes as $attr => $attrValue) {{ $attr }}="{{ $attrValue }}" @endforeach
         />
-        <button
-            type="button"
-            class="btn btn-outline btn-square"
-            title="{{ __('tardis::settings.browse_media') }}"
-            @disabled($disabled || $readonly)
-            x-on:click="$dispatch('media-picker-open', { model: '{{ $model }}', value: $wire.get(@js($model)) })"
-        >
-            <x-tardis::icon name="folder" class="w-4 h-4" />
-        </button>
+        {{-- The library needs "browse media"; without it the path can still be typed. --}}
+        @if (app(\Tardis\Auth\BreadAuthorization::class)->allowsAbility(\Tardis\Auth\Abilities::MEDIA_BROWSE))
+            <button
+                type="button"
+                class="btn btn-outline btn-square"
+                title="{{ __('tardis::settings.browse_media') }}"
+                @disabled($disabled || $readonly)
+                x-on:click="$dispatch('media-picker-open', { model: '{{ $model }}', value: $wire.get(@js($model)) })"
+            >
+                <x-tardis::icon name="folder" class="w-4 h-4" />
+            </button>
+        @endif
         <button
             type="button"
             class="btn btn-ghost btn-square"

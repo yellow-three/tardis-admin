@@ -5,17 +5,19 @@
         {{-- Header: Title & Buttons --}}
         <x-tardis::page-header :title="__('tardis::media.media_library')" :description="__('tardis::media.manage_your_media_files')">
             <x-slot:action>
-                <div class="flex gap-2">
-                    <button wire:click="$set('showNewDirModal', true)" class="btn btn-outline gap-2">
-                        <x-tardis::icon name="folder" class="w-4 h-4" />
-                        {{ __('tardis::media.create_folder') }}
-                    </button>
-                    <label class="btn btn-primary gap-2 cursor-pointer">
-                        <x-tardis::icon name="plus" class="w-4 h-4" />
-                        {{ __('tardis::media.upload') }}
-                        <input type="file" wire:key="media-upload-{{ $uploadInputKey }}" wire:model.live="newUploads" class="hidden" multiple />
-                    </label>
-                </div>
+                @if ($this->canUpload())
+                    <div class="flex gap-2">
+                        <button wire:click="$set('showNewDirModal', true)" class="btn btn-outline gap-2">
+                            <x-tardis::icon name="folder" class="w-4 h-4" />
+                            {{ __('tardis::media.create_folder') }}
+                        </button>
+                        <label class="btn btn-primary gap-2 cursor-pointer">
+                            <x-tardis::icon name="plus" class="w-4 h-4" />
+                            {{ __('tardis::media.upload') }}
+                            <input type="file" wire:key="media-upload-{{ $uploadInputKey }}" wire:model.live="newUploads" class="hidden" multiple />
+                        </label>
+                    </div>
+                @endif
             </x-slot:action>
         </x-tardis::page-header>
 
@@ -57,10 +59,12 @@
                     @endforeach
                 </ul>
             </div>
-            <button wire:click="$set('showNewDirModal', true)" class="btn btn-sm btn-primary">
-                <x-tardis::icon name="folder" class="w-4 h-4" />
-                {{ __('tardis::media.create_folder') }}
-            </button>
+            @if ($this->canUpload())
+                <button wire:click="$set('showNewDirModal', true)" class="btn btn-sm btn-primary">
+                    <x-tardis::icon name="folder" class="w-4 h-4" />
+                    {{ __('tardis::media.create_folder') }}
+                </button>
+            @endif
         </div>
 
         {{-- Toolbar: Search, Filter, Sort, View Toggle --}}
@@ -159,9 +163,11 @@
                     <button wire:click="downloadSelected" class="btn btn-primary btn-sm gap-1">
                         <x-tardis::icon name="arrow-down-tray" class="w-4 h-4" /> {{ __('tardis::media.download') }}
                     </button>
-                    <button wire:click="bulkDelete" class="btn btn-error btn-sm gap-1">
-                        <x-tardis::icon name="x-mark" class="w-4 h-4" /> {{ __('tardis::media.delete') }}
-                    </button>
+                    @if ($this->canDelete())
+                        <button wire:click="bulkDelete" class="btn btn-error btn-sm gap-1">
+                            <x-tardis::icon name="x-mark" class="w-4 h-4" /> {{ __('tardis::media.delete') }}
+                        </button>
+                    @endif
                     <button wire:click="deselectAll" class="btn btn-ghost btn-sm">{{ __('tardis::media.clear') }}</button>
                 </div>
             </div>
@@ -193,7 +199,7 @@
                     <p class="text-base-content/60 mt-2">
                         @if ($searchQuery || $mimeTypeFilter || $dateFilter || $sizeFilter)
                             {{ __('tardis::media.try_adjusting_filters') }}
-                        @else
+                        @elseif ($this->canUpload())
                             {{ __('tardis::media.upload_or_create_folder') }}
                         @endif
                     </p>
@@ -307,12 +313,16 @@
                                                 <li><a wire:click="showFileInfo(@js($file['relative_path']))">
                                                     <x-tardis::icon name="information-circle" class="w-4 h-4" /> {{ __('tardis::media.info') }}
                                                 </a></li>
-                                                <li><a wire:click="confirmRename(@js($file['relative_path']))">
-                                                    <x-tardis::icon name="pencil-square" class="w-4 h-4" /> {{ __('tardis::media.rename') }}
-                                                </a></li>
-                                                <li><a wire:click="confirmDelete(@js($file['relative_path']))" class="text-error">
-                                                    <x-tardis::icon name="x-mark" class="w-4 h-4" /> {{ __('tardis::media.delete') }}
-                                                </a></li>
+                                                @if ($this->canRename())
+                                                    <li><a wire:click="confirmRename(@js($file['relative_path']))">
+                                                        <x-tardis::icon name="pencil-square" class="w-4 h-4" /> {{ __('tardis::media.rename') }}
+                                                    </a></li>
+                                                @endif
+                                                @if ($this->canDelete())
+                                                    <li><a wire:click="confirmDelete(@js($file['relative_path']))" class="text-error">
+                                                        <x-tardis::icon name="x-mark" class="w-4 h-4" /> {{ __('tardis::media.delete') }}
+                                                    </a></li>
+                                                @endif
                                             </ul>
                                         </div>
                                     </td>
@@ -405,20 +415,6 @@
                         @endforelse
                     </div>
 
-                    {{-- Tags Collapse --}}
-                    <div class="collapse collapse-arrow bg-base-100 border-none rounded-none">
-                        <input type="checkbox" wire:model.live="showTagsSection" />
-                        <div class="collapse-title px-0 min-h-0 py-2 text-xs font-semibold text-base-content/50 uppercase tracking-wider">
-                            {{ __('tardis::media.tags') }}
-                        </div>
-                        <div class="collapse-content px-0">
-                            <div class="join w-full">
-                                <input type="text" placeholder="{{ __('tardis::media.new_tag') }}" class="input input-sm join-item flex-1" />
-                                <button class="btn btn-primary btn-sm join-item">{{ __('tardis::media.save') }}</button>
-                            </div>
-                        </div>
-                    </div>
-
                     {{-- Divider before actions --}}
                     <div class="divider my-0"></div>
 
@@ -431,16 +427,27 @@
                                 {{ __('tardis::media.download') }}
                             </a>
                         @endif
-                        <button wire:click="confirmRename(@js($infoFile['relative_path']))"
-                                class="btn btn-outline btn-sm join-item justify-start gap-2">
-                            <x-tardis::icon name="pencil-square" class="w-4 h-4" />
-                            {{ __('tardis::media.rename') }}
-                        </button>
-                        <button wire:click="confirmDelete(@js($infoFile['relative_path']))"
-                                class="btn btn-outline btn-error btn-sm join-item justify-start gap-2">
-                            <x-tardis::icon name="x-mark" class="w-4 h-4" />
-                            {{ __('tardis::media.delete') }}
-                        </button>
+                        @if (($infoFile['media_id'] ?? null) && $this->canRename())
+                            <a href="{{ route('tardis.media.edit', ['id' => $infoFile['media_id']]) }}" wire:navigate
+                               class="btn btn-outline btn-sm join-item justify-start gap-2">
+                                <x-tardis::icon name="photo" class="w-4 h-4" />
+                                {{ __('tardis::media.edit_media') }}
+                            </a>
+                        @endif
+                        @if ($this->canRename())
+                            <button wire:click="confirmRename(@js($infoFile['relative_path']))"
+                                    class="btn btn-outline btn-sm join-item justify-start gap-2">
+                                <x-tardis::icon name="pencil-square" class="w-4 h-4" />
+                                {{ __('tardis::media.rename') }}
+                            </button>
+                        @endif
+                        @if ($this->canDelete())
+                            <button wire:click="confirmDelete(@js($infoFile['relative_path']))"
+                                    class="btn btn-outline btn-error btn-sm join-item justify-start gap-2">
+                                <x-tardis::icon name="x-mark" class="w-4 h-4" />
+                                {{ __('tardis::media.delete') }}
+                            </button>
+                        @endif
                     </div>
 
                 </div>

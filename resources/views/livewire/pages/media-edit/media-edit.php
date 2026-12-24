@@ -53,6 +53,23 @@ new #[Title('tardis::media.edit_media')] #[Layout('tardis::layouts.admin')] clas
             && app(ImageProcessor::class)->supports($this->media->mime_type);
     }
 
+    /** Cropping into a new file is an upload. */
+    public function canCropToCopy(): bool
+    {
+        return $this->canCrop && app(BreadAuthorization::class)->allowsAbility(Abilities::MEDIA_UPLOAD);
+    }
+
+    /** Replacing the original destroys it, so it needs the delete ability. */
+    public function canCropInPlace(): bool
+    {
+        return $this->canCrop && $this->canDelete();
+    }
+
+    public function canDelete(): bool
+    {
+        return app(BreadAuthorization::class)->allowsAbility(Abilities::MEDIA_DELETE);
+    }
+
     public function save(): void
     {
         $validated = $this->validate([
@@ -64,7 +81,9 @@ new #[Title('tardis::media.edit_media')] #[Layout('tardis::layouts.admin')] clas
         ]);
 
         $this->media->update($validated);
-        session()->flash('success', __('tardis::media.updated_successfully'));
+        app(MediaManager::class)->audit('updated', ['path' => $this->media->path] + $validated, $this->media_id);
+
+        $this->dispatch('tardis-toast', message: __('tardis::media.updated_successfully'), type: 'success');
     }
 
     /**
@@ -114,7 +133,9 @@ new #[Title('tardis::media.edit_media')] #[Layout('tardis::layouts.admin')] clas
         ]);
 
         $manager->makeThumbnail($media);
+        $manager->audit('cropped', ['from' => $this->media->path, 'path' => $path], $media->getKey());
 
+        session()->flash('message', __('tardis::media.cropped_successfully'));
         $this->redirectRoute('tardis.media.edit', ['id' => $media->getKey()]);
     }
 
@@ -147,10 +168,13 @@ new #[Title('tardis::media.edit_media')] #[Layout('tardis::layouts.admin')] clas
         $storage->put($this->media->path, $bytes);
         $this->media->forceFill(['size' => strlen($bytes)])->save();
 
-        app(MediaManager::class)->makeThumbnail($this->media);
+        $manager = app(MediaManager::class);
+        $manager->makeThumbnail($this->media);
+        $manager->audit('cropped', ['path' => $this->media->path], $this->media_id);
         $this->media->refresh();
 
         $this->dispatch('media-cropped', url: $this->media->url.'?v='.$this->media->updated_at?->getTimestamp());
+        $this->dispatch('tardis-toast', message: __('tardis::media.cropped_successfully'), type: 'success');
     }
 
     /**
@@ -219,7 +243,10 @@ new #[Title('tardis::media.edit_media')] #[Layout('tardis::layouts.admin')] clas
         }
 
         $this->media->delete();
-        session()->flash('success', __('tardis::media.deleted_successfully'));
+        app(MediaManager::class)->audit('deleted', ['path' => $this->media->path], $this->media_id);
+
+        // The media screen shows "message".
+        session()->flash('message', __('tardis::media.deleted_successfully'));
         $this->redirectRoute('tardis.media.index');
     }
 };

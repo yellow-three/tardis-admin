@@ -31,11 +31,7 @@ function cropTestImage(string $mimeType, int $width, int $height): string
     $image = imagecreatetruecolor($width, $height);
     imagefill($image, 0, 0, imagecolorallocate($image, 30, 120, 200));
 
-    try {
-        return cropTestEncode($image, $mimeType);
-    } finally {
-        imagedestroy($image);
-    }
+    return cropTestEncode($image, $mimeType);
 }
 
 function cropTestSize(string $bytes): array
@@ -63,7 +59,6 @@ test('crop keeps PNG transparency', function () {
     imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
     imagefilledrectangle($image, 0, 0, 9, 9, imagecolorallocatealpha($image, 255, 0, 0, 0));
     $png = cropTestEncode($image, 'image/png');
-    imagedestroy($image);
 
     $cropped = $processor->crop($png, 'image/png', 20, 20, 10, 10);
 
@@ -100,4 +95,77 @@ test('dimensions reads the real size from the bytes', function () {
 
     expect($processor->dimensions(cropTestImage('image/jpeg', 33, 21)))->toBe([33, 21])
         ->and($processor->dimensions('not an image'))->toBeNull();
+});
+
+/** A 40x20 JPEG, red on the left and blue on the right, with an EXIF orientation. */
+function cropTestPhoto(int $orientation, bool $littleEndian = false): string
+{
+    $image = imagecreatetruecolor(40, 20);
+    imagefilledrectangle($image, 0, 0, 19, 19, imagecolorallocate($image, 230, 20, 20));
+    imagefilledrectangle($image, 20, 0, 39, 19, imagecolorallocate($image, 20, 20, 230));
+    // The bottom half is lighter, so a mirrored result differs from a turned one.
+    imagefilledrectangle($image, 0, 10, 19, 19, imagecolorallocate($image, 230, 160, 160));
+    imagefilledrectangle($image, 20, 10, 39, 19, imagecolorallocate($image, 160, 160, 230));
+
+    $jpeg = cropTestEncode($image, 'image/jpeg');
+    [$short, $long] = $littleEndian ? ['v', 'V'] : ['n', 'N'];
+    $tiff = ($littleEndian ? 'II' : 'MM').pack($short, 42).pack($long, 8).pack($short, 1)
+        .pack($short, 0x0112).pack($short, 3).pack($long, 1).pack($short, $orientation).pack($short, 0).pack($long, 0);
+    $segment = "Exif\0\0".$tiff;
+
+    return substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($segment) + 2).$segment.substr($jpeg, 2);
+}
+
+/** Which quarter of the photo a corner shows: R(ed), B(lue), r(ed, light) or b(lue, light). */
+function cropTestCorners(string $bytes): string
+{
+    $image = imagecreatefromstring($bytes);
+    [$w, $h] = [imagesx($image), imagesy($image)];
+    $corners = '';
+
+    foreach ([[3, 3], [$w - 4, 3], [3, $h - 4], [$w - 4, $h - 4]] as [$x, $y]) {
+        $pixel = imagecolorat($image, $x, $y);
+        $letter = (($pixel >> 16) & 0xFF) > ($pixel & 0xFF) ? 'r' : 'b';
+        $corners .= (($pixel >> 8) & 0xFF) > 90 ? $letter : strtoupper($letter);
+    }
+
+    return $corners;
+}
+
+test('a photo is cropped the way its EXIF orientation shows it', function (int $orientation, string $corners) {
+    $processor = app(ImageProcessor::class);
+    $photo = cropTestPhoto($orientation);
+    $size = in_array($orientation, [5, 6, 7, 8], true) ? [20, 40] : [40, 20];
+
+    expect($processor->dimensions($photo))->toBe($size);
+
+    $cropped = $processor->crop($photo, 'image/jpeg', 0, 0, ...$size);
+
+    expect($cropped)->not->toBeNull()
+        ->and(cropTestSize($cropped))->toBe($size)
+        ->and(cropTestCorners($cropped))->toBe($corners);
+})->with([
+    'upright' => [1, 'RBrb'],
+    'mirrored' => [2, 'BRbr'],
+    'upside down' => [3, 'brBR'],
+    'flipped' => [4, 'rbRB'],
+    'transposed' => [5, 'RrBb'],
+    'turned right' => [6, 'rRbB'],
+    'transversed' => [7, 'bBrR'],
+    'turned left' => [8, 'BbRr'],
+    'invalid value' => [9, 'RBrb'],
+]);
+
+test('a little endian photo is turned too, and a thumbnail stands upright', function () {
+    $thumbnail = app(ImageProcessor::class)->resize(cropTestPhoto(6, littleEndian: true), 'image/jpeg', 20, 20);
+
+    expect(cropTestSize((string) $thumbnail))->toBe([10, 20]);
+});
+
+test('broken EXIF data leaves the image as it is', function () {
+    $photo = cropTestPhoto(6);
+    $broken = str_replace("Exif\0\0MM\0\x2A\0\0\0\x08", "Exif\0\0MM\0\x2A\xFF\xFF\xFF\xFF", $photo);
+
+    expect($broken)->not->toBe($photo)
+        ->and(app(ImageProcessor::class)->dimensions($broken))->toBe([40, 20]);
 });
