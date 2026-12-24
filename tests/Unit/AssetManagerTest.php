@@ -83,6 +83,16 @@ test('plugin JS is included when plugin implements JS interface', function () {
     expect($html)->toContain('console.log("test-js");');
 });
 
+test('the hot file of a test is its own, never the one npm run dev writes', function () {
+    $package = dirname(__DIR__, 2).'/resources/hot';
+
+    expect(AssetManager::packageHotPath())->toStartWith($this->tardisStorage)->not->toBe($package);
+
+    AssetManager::useHotPath(null);
+
+    expect(AssetManager::packageHotPath())->toBe($package);
+});
+
 test('development mode loads the Vite client and the sources, the script as a classic script', function () {
     $hotPath = AssetManager::packageHotPath();
     $previous = is_file($hotPath) ? file_get_contents($hotPath) : null;

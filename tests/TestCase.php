@@ -11,12 +11,56 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Schema;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
+use Tardis\Assets\AssetManager;
 use Tardis\State\StateStore;
 use Tardis\TardisServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
 {
     protected string $tardisStorage = '';
+
+    private static ?string $workerSkeleton = null;
+
+    /**
+     * With --parallel every worker boots from its own copy of the Testbench
+     * skeleton. Tests write into it (a cached route file, app/Models, published
+     * views and language files), and in a shared one another worker booting at
+     * that moment would load them: a cached route file leaves it without routes.
+     */
+    public static function applicationBasePath()
+    {
+        $token = getenv('TEST_TOKEN');
+
+        if (! is_string($token) || $token === '') {
+            return parent::applicationBasePath();
+        }
+
+        return self::$workerSkeleton ??= self::copySkeleton(parent::applicationBasePath());
+    }
+
+    private static function copySkeleton(string $source): string
+    {
+        $files = new Filesystem;
+        $target = sys_get_temp_dir().'/tardis-testbench-skeleton-'.uniqid(getmypid().'-');
+
+        // Each test has its own storage path, and vendor may be a link to the
+        // whole vendor directory: neither is needed in the copy.
+        $files->ensureDirectoryExists($target.'/storage/framework/views');
+
+        foreach ($files->directories($source) as $directory) {
+            if (! in_array(basename($directory), ['storage', 'vendor'], true)) {
+                $files->copyDirectory($directory, $target.'/'.basename($directory));
+            }
+        }
+
+        foreach ($files->files($source, true) as $file) {
+            $files->copy($file->getPathname(), $target.'/'.$file->getFilename());
+        }
+
+        register_shutdown_function(static fn () => (new Filesystem)->deleteDirectory($target));
+
+        return $target;
+    }
 
     protected function setUp(): void
     {
@@ -70,6 +114,11 @@ abstract class TestCase extends OrchestraTestCase
         // Never let tests write plugin/settings/BREAD state into the shared skeleton.
         $this->tardisStorage = sys_get_temp_dir().'/tardis-testbench-storage-'.uniqid(getmypid().'-');
         $app->useStoragePath($this->tardisStorage);
+
+        // The hot file switches every page to the Vite dev server: the tests that
+        // write one must not reach other workers, nor a running `npm run dev`.
+        (new Filesystem)->ensureDirectoryExists($this->tardisStorage);
+        AssetManager::useHotPath($this->tardisStorage.'/vite-hot');
 
         // With --parallel the workers share the skeleton's compiled views, and a
         // test that runs view:clear would delete them under another worker.
