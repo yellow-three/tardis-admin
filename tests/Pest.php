@@ -24,7 +24,7 @@ pest()->beforeEach(function () {
 beforeEach(function () {
     // Safety net: bind JsonBreadSource to a disposable temp dir so tests that
     // trigger container resolution never write into the real storage path.
-    $this->breadStoragePath = sys_get_temp_dir().'/tardis-bread-tests-'.uniqid();
+    $this->breadStoragePath = sys_get_temp_dir().'/tardis-bread-tests-'.uniqid(getmypid().'-');
 
     app()->instance(JsonBreadSource::class, new JsonBreadSource($this->breadStoragePath));
 });

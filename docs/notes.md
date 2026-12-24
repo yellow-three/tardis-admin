@@ -28,7 +28,6 @@ Kapsam: `src/`, `routes/`, `resources/views/pages`, migration'lar, CI ve doküma
 
 | # | Bulgu | Kod ref |
 |---|-------|---------|
-| B77 | `pest --parallel` nadiren düşer: #124 sonrası 8 koşudan 1'inde 2 test düştü (`AuthSettingsTest` → `RouteNotFoundException`, `AssetApiTest`). Nedeni bulunmadı; CI sırayla koştuğu için etkilenmez | `tests/Unit/AuthSettingsTest.php`, `tests/Unit/AssetApiTest.php` |
 
 ## Depo / paketleme / CI
 

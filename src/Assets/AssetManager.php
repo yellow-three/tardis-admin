@@ -18,6 +18,8 @@ class AssetManager
     /** @var list<Asset> */
     protected array $added = [];
 
+    private static ?string $hotPath = null;
+
     public function __construct(
         private Application $app
     ) {}
@@ -39,7 +41,13 @@ class AssetManager
      */
     public static function packageHotPath(): string
     {
-        return dirname(__DIR__, 2).'/resources/hot';
+        return self::$hotPath ?? dirname(__DIR__, 2).'/resources/hot';
+    }
+
+    /** Look for the hot file somewhere else; null restores the default (tests). */
+    public static function useHotPath(?string $path): void
+    {
+        self::$hotPath = $path;
     }
 
     /** A built core file inside the package: resources/compiled/assets/{file}. */
