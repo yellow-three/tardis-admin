@@ -752,7 +752,7 @@
     <!-- Icon Picker Modal -->
     @if ($showIconPicker)
         <div wire:key="icon-picker">
-            <dialog class="modal modal-open" @click.self="$set('showIconPicker', false)">
+            <dialog class="modal modal-open">
                 <div class="modal-box w-full max-w-2xl">
                     <h3 class="font-bold text-lg mb-4">{{ __('tardis::builder.select_icon') }}</h3>
 

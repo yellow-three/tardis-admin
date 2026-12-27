@@ -44,7 +44,7 @@ new #[Title('tardis::permissions.permissions')] #[Layout('tardis::layouts.admin'
      * These permissions are written by PermissionSeeder and read by the
      * authorization plugin; deleting one would silently change who can do what.
      */
-    protected function isCorePermission(string $slug): bool
+    public function isCorePermission(string $slug): bool
     {
         return in_array($slug, [...Abilities::admin(), ...Abilities::media()], true);
     }
@@ -68,6 +68,11 @@ new #[Title('tardis::permissions.permissions')] #[Layout('tardis::layouts.admin'
         $this->validate([
             'newName' => 'required|string|max:255',
             'newSlug' => 'required|string|max:255|unique:tardis_permissions,slug',
+            'newGroup' => 'nullable|string|max:255',
+        ], [], [
+            'newName' => mb_strtolower(__('tardis::permissions.permission_name')),
+            'newSlug' => mb_strtolower(__('tardis::permissions.slug')),
+            'newGroup' => mb_strtolower(__('tardis::permissions.group')),
         ]);
 
         $permission = ModelResolver::permission()::create([
@@ -136,12 +141,14 @@ new #[Title('tardis::permissions.permissions')] #[Layout('tardis::layouts.admin'
                     @forelse ($permissions as $permission)
                         <tr wire:key="permission-{{ $permission['id'] ?? $permission['slug'] }}">
                             <td class="font-semibold">{{ $permission['name'] }}</td>
-                            <td><code class="badge badge-ghost badge-sm">{{ $permission['slug'] }}</code></td>
+                            <td><code class="badge badge-ghost badge-sm whitespace-nowrap">{{ $permission['slug'] }}</code></td>
                             <td>{{ $permission['group'] ?? '-' }}</td>
                             <td class="text-end">
-                                <button wire:click="confirmDelete({{ $permission['id'] }})" class="btn btn-ghost btn-xs text-error">
-                                    <x-tardis::icon name="x-mark" class="w-4 h-4" />
-                                </button>
+                                @unless ($this->isCorePermission((string) $permission['slug']))
+                                    <button type="button" wire:click="confirmDelete({{ $permission['id'] }})" class="btn btn-ghost btn-xs text-error" aria-label="{{ __('tardis::permissions.delete_permission') }}" title="{{ __('tardis::permissions.delete_permission') }}">
+                                        <x-tardis::icon name="x-mark" class="w-4 h-4" />
+                                    </button>
+                                @endunless
                             </td>
                         </tr>
                     @empty
@@ -158,15 +165,27 @@ new #[Title('tardis::permissions.permissions')] #[Layout('tardis::layouts.admin'
         <dialog class="modal modal-open">
             <div class="modal-box">
                 <h3 class="font-bold text-lg">{{ __('tardis::permissions.add_permission') }}</h3>
-                <form wire:submit="createPermission" class="space-y-4 py-4">
-                    <input type="text" wire:model="newName" class="input w-full" placeholder="{{ __('tardis::permissions.permission_name') }}" />
-                    <input type="text" wire:model="newSlug" class="input w-full" placeholder="{{ __('tardis::permissions.slug_e_g_browse_posts') }}" />
-                    <input type="text" wire:model="newGroup" class="input w-full" placeholder="{{ __('tardis::permissions.group_optional') }}" />
+                <form wire:submit="createPermission" class="mt-4 space-y-4">
+                    <label class="flex w-full flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('tardis::permissions.permission_name') }}</span>
+                        <input type="text" wire:model="newName" class="input w-full" autofocus />
+                        @error('newName') <span class="text-error text-xs">{{ $message }}</span> @enderror
+                    </label>
+                    <label class="flex w-full flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('tardis::permissions.slug') }}</span>
+                        <input type="text" wire:model="newSlug" class="input w-full" placeholder="{{ __('tardis::permissions.slug_e_g_browse_posts') }}" />
+                        @error('newSlug') <span class="text-error text-xs">{{ $message }}</span> @enderror
+                    </label>
+                    <label class="flex w-full flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('tardis::permissions.group') }}</span>
+                        <input type="text" wire:model="newGroup" class="input w-full" placeholder="{{ __('tardis::permissions.group_optional') }}" />
+                        @error('newGroup') <span class="text-error text-xs">{{ $message }}</span> @enderror
+                    </label>
+                    <div class="modal-action">
+                        <button type="button" wire:click="$set('showAddModal', false)" class="btn btn-ghost">{{ __('tardis::permissions.cancel') }}</button>
+                        <button type="submit" class="btn btn-primary">{{ __('tardis::permissions.create') }}</button>
+                    </div>
                 </form>
-                <div class="modal-action">
-                    <button wire:click="$set('showAddModal', false)" class="btn btn-ghost">{{ __('tardis::permissions.cancel') }}</button>
-                    <button wire:click="createPermission" class="btn btn-primary">{{ __('tardis::permissions.create') }}</button>
-                </div>
             </div>
             <form method="dialog" class="modal-backdrop"><button wire:click="$set('showAddModal', false)">{{ __('tardis::permissions.close') }}</button></form>
         </dialog>

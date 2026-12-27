@@ -128,7 +128,7 @@ new #[Title('tardis::search.search')] #[Layout('tardis::layouts.admin')] class e
                     autocomplete="off"
                 />
                 <button wire:click="search" class="btn btn-primary gap-2">
-                    <x-tardis::icon name="document-text" class="w-4 h-4" />
+                    <x-tardis::icon name="magnifying-glass" class="w-4 h-4" />
                     {{ __('tardis::search.search') }}
                 </button>
                 @if ($query)
@@ -145,7 +145,7 @@ new #[Title('tardis::search.search')] #[Layout('tardis::layouts.admin')] class e
         @if (empty($results))
             <div class="card bg-base-100 border border-base-300" aria-live="polite">
                 <div class="card-body text-center py-12">
-                    <x-tardis::icon name="document-text" class="w-16 h-16 mx-auto text-base-content/20" />
+                    <x-tardis::icon name="magnifying-glass" class="w-16 h-16 mx-auto text-base-content/20" />
                     <h3 class="text-lg font-semibold mt-4">{{ __('tardis::search.no_results_found') }}</h3>
                     <p class="text-base-content/60 mt-2">{{ __('tardis::search.try_a_different_search_term') }}</p>
                 </div>

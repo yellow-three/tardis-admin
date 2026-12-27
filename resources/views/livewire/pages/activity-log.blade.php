@@ -1,8 +1,11 @@
 <?php
 
+use Illuminate\Database\QueryException;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Tardis\Support\PanelUser;
 use Tardis\Auth\Abilities;
 use Tardis\Auth\BreadAuthorization;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +87,32 @@ new #[Title('tardis::activity.activity_log')] #[Layout('tardis::layouts.admin')]
             ->limit($this->perPage)
             ->get()
             ->toArray();
+    }
+
+    /**
+     * Names of the users on this page, read in one query. A user that is gone
+     * keeps showing as the id the log holds.
+     *
+     * @return array<int|string, string>
+     */
+    #[Computed]
+    public function userNames(): array
+    {
+        $ids = collect($this->activities)->map(fn ($activity) => data_get($activity, 'user_id'))->filter()->unique()->values()->all();
+        $model = config('auth.providers.users.model');
+
+        if ($ids === [] || ! is_string($model) || ! class_exists($model)) {
+            return [];
+        }
+
+        try {
+            return $model::query()->whereKey($ids)->get()
+                ->mapWithKeys(fn ($user) => [$user->getKey() => PanelUser::name($user)])
+                ->all();
+        } catch (QueryException) {
+            // An app without the default users table still reads its log.
+            return [];
+        }
     }
 
     public function updatedFilterAction(): void
@@ -199,7 +228,7 @@ new #[Title('tardis::activity.activity_log')] #[Layout('tardis::layouts.admin')]
                                 <span class="font-medium">{{ class_basename($activity->model_type) }}</span>
                                 <span class="text-base-content/50">#{{ $activity->model_id }}</span>
                             </td>
-                            <td class="text-sm text-base-content/60">{{ $activity->user_id ?? __('tardis::activity.system') }}</td>
+                            <td class="text-sm text-base-content/60">{{ $this->userNames[$activity->user_id ?? ''] ?? $activity->user_id ?? __('tardis::activity.system') }}</td>
                             <td class="text-sm text-base-content/60">
                                 {{ $activity->created_at }}
                                 @if (! empty($activity->ip_address))

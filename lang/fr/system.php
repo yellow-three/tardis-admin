@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'Activez-le et autorisez des commandes dans la configuration.',
     'not_allowed' => 'Cette commande n\'est pas autorisée.',
     'confirm_run' => 'Exécuter cette commande ?',
+    'command_runner_description' => 'Exécutez une commande Artisan autorisée et lisez sa sortie.',
+    'log_viewer_description' => 'Consultez les fichiers journaux de l’application.',
 ];

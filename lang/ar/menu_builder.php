@@ -26,4 +26,5 @@ return [
     'parent' => 'العنصر الأب',
     'top_level' => 'المستوى الأعلى',
     'children_of' => 'العناصر تحت :title',
+    'unknown_icon' => 'لا توجد أيقونة heroicon بالاسم ":icon".',
 ];

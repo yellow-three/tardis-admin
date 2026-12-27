@@ -25,4 +25,5 @@ return [
     'two_factor_verify' => 'Bestätigen',
     'two_factor_cancel' => 'Zurück zur Anmeldung',
     'two_factor_wrong' => 'Dieser Code ist ungültig.',
+    'failed' => 'Die E-Mail-Adresse oder das Passwort ist nicht korrekt.',
 ];

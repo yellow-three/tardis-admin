@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'Enable it and allowlist commands in the configuration.',
     'not_allowed' => 'That command is not allowed.',
     'confirm_run' => 'Run this command?',
+    'command_runner_description' => 'Run an allowed Artisan command and read its output.',
+    'log_viewer_description' => 'Read the application log files.',
 ];

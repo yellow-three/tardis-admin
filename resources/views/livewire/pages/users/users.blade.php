@@ -97,7 +97,7 @@
             </table>
 
             <div class="mt-4">
-                {{ $this->users->links() }}
+                {{ $this->users->links('tardis::partials.pagination') }}
             </div>
         </div>
     </div>

@@ -33,6 +33,20 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - Excel export and import are tested with `openspout/openspout` ^5.16.1 (PHP 8.4+), the first release that fixes a memory exhaustion by crafted `.xlsx` files ([GHSA-84qc-g7hh-cwgg](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)). Applications with 4.x installed should upgrade it, or set `tardis.bread.xlsx` to `false` on PHP 8.3, which has no fixed release.
 
 ### Fixed
+- BREAD list pages scroll again: a closed import dialog kept the class that locks page scrolling.
+- One menu link with an unknown icon name no longer breaks every panel page. The menu builder refuses such a name, and a stored one shows the default icon.
+- Renaming a media file to a name that is taken no longer replaces the other file; renaming and creating a folder show an error instead.
+- The header's light/dark button works and shows its icon again.
+- Uploading a file type that is not allowed says why, instead of staying on "Uploading". The media info panel follows a rename, closes when its file is deleted, and lies over the list on phones. The list view has buttons for info, rename and delete in place of a menu that was cut off.
+- Media, image and file settings open the media library; their browse button did nothing.
+- List pages have page numbers and buttons that follow the panel theme (the text was unreadable on dark themes).
+- The add permission and add role dialogs show what is wrong with the input, have labels and submit with Enter. The delete button is no longer offered for core permissions, which cannot be deleted.
+- Escape closes every dialog. In the crop confirmation it keeps the selection.
+- A failed sign-in clears the password and answers in the panel's language.
+- Settings: "Copy to clipboard" works, an error names the setting and appears beside it, and Ctrl+S no longer saves settings from other pages after leaving the screen.
+- Record form tabs no longer show two active tabs; the System screen shows its "Run checks" button; the activity log shows user names; the theme editor checks the theme name before saving.
+- User and profile form errors name the field ("email", not "user form.email"), icon-only buttons have accessible names, and the last English dialog texts are translated.
+- The site menu and create table screens fit a phone.
 - Cropping a phone photo cut another area than the one selected, or refused it as outside the image: GD ignores the EXIF orientation browsers follow. Crops, thumbnails and resized uploads now come out upright, without needing the `exif` extension.
 - The media library links a file to its edit (and crop) screen, which no link led to; the "Tags" box there, which never saved anything, is gone.
 - The crop selection follows the image when the window changes size.

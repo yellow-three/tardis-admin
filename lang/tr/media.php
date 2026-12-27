@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'Ayar',
     'still_used' => 'Bu dosya hâlâ :count yerde kullanılıyor.|Bu dosya hâlâ :count yerde kullanılıyor.',
     'directory' => 'Klasör',
+    'delete_file' => 'Dosyayı sil',
+    'delete_folder' => 'Klasörü sil',
+    'delete_items' => ':count öğeyi sil|:count öğeyi sil',
+    'name_taken' => 'Bu klasörde ":name" zaten var.',
+    'grid_view' => 'Izgara görünümü',
+    'list_view' => 'Liste görünümü',
 ];

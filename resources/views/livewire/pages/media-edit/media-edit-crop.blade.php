@@ -11,7 +11,7 @@
              src: @js($media->url.'?v='.($media->updated_at?->getTimestamp() ?? 0)),
          })"
          x-on:media-cropped.window="refresh($event.detail.url)"
-         x-on:keydown.escape.window="clear()">
+         x-on:keydown.escape.window="confirmOpen ? confirmOpen = false : clear()">
         <div class="card-body space-y-4">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="card-title text-base">{{ __('tardis::media.crop') }}</h2>

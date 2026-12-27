@@ -36,7 +36,7 @@
 
         <livewire:tardis::components.notifications />
 
-        <button class="btn btn-ghost btn-circle btn-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click="$store.theme.cycle()" aria-label="{{ __('tardis::shell.toggle_theme') }}" :title="$store.theme.mode">
+        <button type="button" x-data class="btn btn-ghost btn-circle btn-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click="$store.theme.cycle()" aria-label="{{ __('tardis::shell.toggle_theme') }}" :title="$store.theme.mode">
             <template x-if="$store.theme.mode === 'light'">
                 <x-tardis::icon name="ui.sun" class="w-5 h-5" />
             </template>

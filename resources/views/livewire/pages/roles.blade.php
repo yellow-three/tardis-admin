@@ -75,6 +75,9 @@ new #[Title('tardis::roles.roles')] #[Layout('tardis::layouts.admin')] class ext
         $this->validate([
             'newName' => 'required|string|max:255',
             'newSlug' => 'required|string|max:255|unique:tardis_roles,slug',
+        ], [], [
+            'newName' => mb_strtolower(__('tardis::roles.role_name')),
+            'newSlug' => mb_strtolower(__('tardis::permissions.slug')),
         ]);
 
         ModelResolver::role()::create([
@@ -262,10 +265,10 @@ new #[Title('tardis::roles.roles')] #[Layout('tardis::layouts.admin')] class ext
                         @endif
                     </div>
                     <div class="card-actions justify-end mt-4">
-                        <button wire:click="editRole({{ $role['id'] }})" class="btn btn-ghost btn-sm">
+                        <button type="button" wire:click="editRole({{ $role['id'] }})" class="btn btn-ghost btn-sm" aria-label="{{ __('tardis::roles.edit_role_permissions') }}" title="{{ __('tardis::roles.edit_role_permissions') }}">
                             <x-tardis::icon name="pencil-square" class="w-4 h-4" />
                         </button>
-                        <button wire:click="confirmDelete({{ $role['id'] }})" class="btn btn-ghost btn-sm text-error">
+                        <button type="button" wire:click="confirmDelete({{ $role['id'] }})" class="btn btn-ghost btn-sm text-error" aria-label="{{ __('tardis::roles.delete_role') }}" title="{{ __('tardis::roles.delete_role') }}">
                             <x-tardis::icon name="x-mark" class="w-4 h-4" />
                         </button>
                     </div>
@@ -285,14 +288,22 @@ new #[Title('tardis::roles.roles')] #[Layout('tardis::layouts.admin')] class ext
         <dialog class="modal modal-open">
             <div class="modal-box">
                 <h3 class="font-bold text-lg">{{ __('tardis::roles.add_role') }}</h3>
-                <form wire:submit="createRole" class="space-y-4 py-4">
-                    <input type="text" wire:model="newName" class="input w-full" placeholder="{{ __('tardis::roles.role_name') }}" />
-                    <input type="text" wire:model="newSlug" class="input w-full" placeholder="{{ __('tardis::roles.slug_e_g_editor') }}" />
+                <form wire:submit="createRole" class="mt-4 space-y-4">
+                    <label class="flex w-full flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('tardis::roles.role_name') }}</span>
+                        <input type="text" wire:model="newName" class="input w-full" autofocus />
+                        @error('newName') <span class="text-error text-xs">{{ $message }}</span> @enderror
+                    </label>
+                    <label class="flex w-full flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('tardis::permissions.slug') }}</span>
+                        <input type="text" wire:model="newSlug" class="input w-full" placeholder="{{ __('tardis::roles.slug_e_g_editor') }}" />
+                        @error('newSlug') <span class="text-error text-xs">{{ $message }}</span> @enderror
+                    </label>
+                    <div class="modal-action">
+                        <button type="button" wire:click="$set('showAddModal', false)" class="btn btn-ghost">{{ __('tardis::roles.cancel') }}</button>
+                        <button type="submit" class="btn btn-primary">{{ __('tardis::roles.create') }}</button>
+                    </div>
                 </form>
-                <div class="modal-action">
-                    <button wire:click="$set('showAddModal', false)" class="btn btn-ghost">{{ __('tardis::roles.cancel') }}</button>
-                    <button wire:click="createRole" class="btn btn-primary">{{ __('tardis::roles.create') }}</button>
-                </div>
             </div>
             <form method="dialog" class="modal-backdrop"><button wire:click="$set('showAddModal', false)">{{ __('tardis::roles.close') }}</button></form>
         </dialog>

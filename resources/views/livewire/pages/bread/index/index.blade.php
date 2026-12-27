@@ -287,7 +287,7 @@
                 </table>
 
                 <div class="p-4">
-                    {{ $this->rows->links() }}
+                    {{ $this->rows->links('tardis::partials.pagination') }}
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-2">

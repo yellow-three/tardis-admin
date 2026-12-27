@@ -87,7 +87,7 @@
                     role="tab"
                     x-on:click="active = {{ $index }}"
                     class="tab {{ $initial === $index ? 'tab-active' : '' }} {{ $tabError ? 'text-error' : '' }}"
-                    :class="active === {{ $index }} ? 'tab-active' : ''"
+                    :class="{ 'tab-active': active === {{ $index }} }"
                     @if ($tabError) aria-invalid="true" data-has-error="true" @endif
                     data-form-tab="{{ $index }}"
                 >{{ $group['name'] }}@if ($tabError) <span class="badge badge-error badge-xs" aria-hidden="true">!</span>@endif</button>

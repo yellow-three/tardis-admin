@@ -149,7 +149,7 @@ test('bulk delete only arms the confirmation modal and deletes nothing yet', fun
         ->call('bulkDelete')
         ->assertSet('showDeleteModal', true)
         ->assertSet('deleteIsBulk', true)
-        ->assertSee('Delete 2 Item(s)');
+        ->assertSee('Delete 2 items');
 
     // The selection must survive until the user actually confirms.
     Storage::disk('public')->assertExists('media/one.jpg');
@@ -208,13 +208,13 @@ test('the delete modal heading distinguishes folders from files', function () {
 
     Livewire::test('tardis::pages.media-browser')
         ->call('confirmDelete', 'box')
-        ->assertSee('Delete Folder');
+        ->assertSee('Delete folder');
 
     Storage::disk('public')->put('media/photo.jpg', 'b');
 
     Livewire::test('tardis::pages.media-browser')
         ->call('confirmDelete', 'photo.jpg')
-        ->assertSee('Delete File');
+        ->assertSee('Delete file');
 });
 
 test('showFileInfo serves a folder without erroring', function () {

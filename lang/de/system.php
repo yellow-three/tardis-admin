@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'Aktivieren Sie sie und setzen Sie Befehle in der Konfiguration auf die Erlaubnisliste.',
     'not_allowed' => 'Dieser Befehl ist nicht erlaubt.',
     'confirm_run' => 'Diesen Befehl ausführen?',
+    'command_runner_description' => 'Einen erlaubten Artisan-Befehl ausführen und seine Ausgabe lesen.',
+    'log_viewer_description' => 'Die Protokolldateien der Anwendung lesen.',
 ];

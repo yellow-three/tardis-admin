@@ -20,7 +20,7 @@
     @endif
 
     <form wire:submit="createTable" class="space-y-4">
-        <div class="flex items-end gap-4 mb-4">
+        <div class="flex flex-wrap items-end gap-4 mb-4">
             <label class="flex flex-col gap-2 w-full max-w-xs">
                 <span class="text-base-content">{{ __('tardis::database.table_name') }}</span>
                 <input type="text" wire:model="newTableName" class="input input-sm" placeholder="{{ __('tardis::database.e_g_widgets') }}" />

@@ -38,5 +38,5 @@ test('a wrong password keeps the login page and says why', function () {
         ->type('#password', 'wrong')
         ->press(__('tardis::auth.log_in'))
         ->assertPathIs('/admin/login')
-        ->assertSee(__('auth.failed'));
+        ->assertSee(__('tardis::auth.failed'));
 });

@@ -59,7 +59,7 @@ test('a wrong password shows the failure message', function () {
         ->set('email', 'ada@example.test')
         ->set('password', 'nope')
         ->call('login')
-        ->assertSet('error', __('auth.failed'))
+        ->assertSet('error', __('tardis::auth.failed'))
         ->assertNoRedirect();
 
     expect(auth()->check())->toBeFalse();
@@ -146,7 +146,7 @@ test('a refusal from the authentication plugin counts as a failed attempt', func
         ->set('password', 'whatever')
         ->call('login')
         ->assertNoRedirect()
-        ->assertSet('error', __('auth.failed'));
+        ->assertSet('error', __('tardis::auth.failed'));
 
     expect(app(RateLimiter::class)->attempts('ada@example.test|127.0.0.1'))->toBe(1);
 });
@@ -167,4 +167,16 @@ test('a plugin registered after the built-in one takes over authentication', fun
     useLoginAuthPlugin(true);
 
     expect(app(PluginManager::class)->authenticationPlugin())->toBeInstanceOf(LoginTestAuthPlugin::class);
+});
+
+test('a failed sign-in clears the password and answers in the panel language', function () {
+    app()->setLocale('tr');
+
+    Livewire::test('tardis::pages.login')
+        ->set('email', 'ada@example.test')
+        ->set('password', 'nope')
+        ->call('login')
+        ->assertSet('password', '')
+        ->assertSet('error', __('tardis::auth.failed'))
+        ->assertDontSee('These credentials');
 });

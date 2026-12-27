@@ -213,7 +213,7 @@ new #[Title('tardis::users.users')] #[Layout('tardis::layouts.admin')] class ext
         $creating = $this->formUserId === null;
         $user = $creating ? null : $this->targetUser($this->formUserId);
 
-        $this->validate($this->accounts()->rules($user?->getKey(), passwordRequired: $creating));
+        $this->validate($this->accounts()->rules($user?->getKey(), passwordRequired: $creating), [], $this->accounts()->attributes());
 
         $roleIds = $creating
             ? ModelResolver::role()::query()->whereIn('id', array_map('intval', $this->createRoleIds))->pluck('id')->all()

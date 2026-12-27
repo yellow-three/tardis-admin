@@ -253,7 +253,7 @@ class MenuManager
         return array_map(function (array $link) {
             $title = $link['title'] ?? '';
 
-            $item = (new MenuItem(is_array($title) ? $title : (string) $title, $link['icon'] ?? 'heroicon-o-link'))
+            $item = (new MenuItem(is_array($title) ? $title : (string) $title, $this->menuIcon($link['icon'] ?? null, 'heroicon-o-link')))
                 ->url((string) $link['url'])
                 ->section($link['section'] ?? null)
                 ->order((int) ($link['order'] ?? 90));
@@ -364,7 +364,7 @@ class MenuManager
     {
         return app(BreadManager::class)
             ->all()
-            ->map(fn (BreadDefinition $bread) => (new MenuItem($bread->resolvedNamePlural(), $this->breadMenuIcon($bread->icon)))
+            ->map(fn (BreadDefinition $bread) => (new MenuItem($bread->resolvedNamePlural(), $this->menuIcon($bread->icon)))
                 ->route('tardis.bread.index', ['slug' => $bread->slug])
                 ->permission(BreadAuthorization::ability('browse', $bread->permissionKey()))
                 ->section(__('tardis::menu.sections.bread'))
@@ -380,14 +380,13 @@ class MenuManager
     }
 
     /**
-     * BREAD definitions store a short icon name (e.g. "link"), but the menu
-     * partial renders icons as Blade components, so the heroicon prefix has to
+     * BREAD definitions and menu builder links store an icon name (e.g.
+     * "link") someone typed, but the menu partial renders icons as Blade components, so the heroicon prefix has to
      * be added to keep them resolvable. Only resolvable components go through:
-     * one bad definition must not make every panel page throw.
+     * one bad name must not make every panel page throw.
      */
-    protected function breadMenuIcon(?string $icon): string
+    protected function menuIcon(?string $icon, string $default = 'heroicon-o-table-cells'): string
     {
-        $default = 'heroicon-o-table-cells';
         $icon = trim((string) $icon);
 
         if (str_starts_with($icon, 'heroicon-') && preg_match('/^[a-z0-9-]+$/', $icon) === 1) {
@@ -403,6 +402,12 @@ class MenuManager
         }
 
         return $this->componentExists($component) ? $component : $default;
+    }
+
+    /** Whether an icon name (short or full) can be shown in the menu. */
+    public function hasIcon(string $icon): bool
+    {
+        return $this->menuIcon($icon, '') !== '';
     }
 
     /** Ask Blade/the icon factory whether this component can actually render. */

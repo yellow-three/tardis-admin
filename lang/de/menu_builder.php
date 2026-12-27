@@ -26,4 +26,5 @@ return [
     'parent' => 'Übergeordneter Eintrag',
     'top_level' => 'Oberste Ebene',
     'children_of' => 'Einträge unter :title',
+    'unknown_icon' => 'Es gibt kein Heroicon namens „:icon“.',
 ];

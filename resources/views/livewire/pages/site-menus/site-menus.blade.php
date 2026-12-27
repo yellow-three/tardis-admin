@@ -3,7 +3,7 @@
 
     @include('tardis::partials.menu-tabs', ['active' => 'site'])
 
-    <div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
+    <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <x-tardis::card :title="__('tardis::site_menus.menus')">
             <ul class="menu w-full p-0">
                 @forelse ($this->names() as $name)
@@ -24,7 +24,7 @@
             @error('newMenu') <p class="text-error text-xs mt-1">{{ $message }}</p> @enderror
         </x-tardis::card>
 
-        <div class="space-y-6">
+        <div class="min-w-0 space-y-6">
             @if ($menu === '')
                 <x-tardis::card>
                     <p class="text-base-content/60">{{ __('tardis::site_menus.start') }}</p>
@@ -59,11 +59,11 @@
                                             <td>
                                                 <div class="flex items-center" style="padding-inline-start: {{ ($row['depth'] - 1) * 1.5 }}rem">
                                                     @if ($row['depth'] > 1)<span class="text-base-content/30 me-1" aria-hidden="true">└</span>@endif
-                                                    <input type="text" value="{{ $row['title'] }}" wire:change="updateItem(@js($row['id']), 'title', $event.target.value)" class="input input-sm w-full max-w-xs" aria-label="{{ __('tardis::site_menus.item_title') }}" />
+                                                    <input type="text" value="{{ $row['title'] }}" wire:change="updateItem(@js($row['id']), 'title', $event.target.value)" class="input input-sm w-full min-w-32 max-w-xs" aria-label="{{ __('tardis::site_menus.item_title') }}" />
                                                 </div>
                                             </td>
                                             <td>
-                                                <input type="text" value="{{ $row['url'] }}" wire:change="updateItem(@js($row['id']), 'url', $event.target.value)" class="input input-sm w-full max-w-xs" aria-label="{{ __('tardis::site_menus.item_url') }}" />
+                                                <input type="text" value="{{ $row['url'] }}" wire:change="updateItem(@js($row['id']), 'url', $event.target.value)" class="input input-sm w-full min-w-32 max-w-xs" aria-label="{{ __('tardis::site_menus.item_url') }}" />
                                             </td>
                                             <td>
                                                 <input type="checkbox" @checked($row['new_tab']) wire:change="updateItem(@js($row['id']), 'new_tab', $event.target.checked)" class="checkbox checkbox-sm" aria-label="{{ __('tardis::site_menus.new_tab') }}" />

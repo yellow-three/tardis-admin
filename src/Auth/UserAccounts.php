@@ -69,6 +69,21 @@ final class UserAccounts
     }
 
     /**
+     * Field names for the validation messages, so they read "The email field"
+     * and not "The user form.email field".
+     *
+     * @return array<string, string>
+     */
+    public function attributes(string $prefix = 'userForm.'): array
+    {
+        return [
+            $prefix.'name' => mb_strtolower(__('tardis::users.name')),
+            $prefix.'email' => mb_strtolower(__('tardis::users.email')),
+            $prefix.'password' => mb_strtolower(__('tardis::users.password')),
+        ];
+    }
+
+    /**
      * @param  array{name?: string, email?: string, password?: string}  $data
      */
     public function create(array $data): Model

@@ -178,7 +178,7 @@ new #[Title('tardis::theme_editor.title')] #[Layout('tardis::layouts.admin')] cl
             <form wire:submit="save" class="space-y-4">
                 <label class="flex flex-col gap-1">
                     <span class="font-medium">{{ __('tardis::theme_editor.name') }}</span>
-                    <input type="text" wire:model="name" class="input w-full" required pattern="[a-z0-9][a-z0-9-]*" />
+                    <input type="text" wire:model="name" class="input w-full" required pattern="[a-z0-9][a-z0-9\-]*" />
                     @error('name') <span class="text-error text-sm">{{ $message }}</span> @enderror
                 </label>
                 <label class="flex flex-col gap-1">

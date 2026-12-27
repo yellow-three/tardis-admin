@@ -265,6 +265,12 @@ class MediaManager
         return $deleted;
     }
 
+    /** Whether a file or folder is at this path, relative to the media root. */
+    public function exists(string $path): bool
+    {
+        return Storage::disk($this->disk)->exists($this->fullPath($path));
+    }
+
     public function rename(string $oldPath, string $newName): bool
     {
         $this->assertValidName($newName, 'rename');
@@ -274,7 +280,8 @@ class MediaManager
 
         $storage = Storage::disk($this->disk);
 
-        if (! $storage->exists($source)) {
+        // A move onto an existing file would replace it.
+        if (! $storage->exists($source) || ($target !== $source && $storage->exists($target))) {
             return false;
         }
 
