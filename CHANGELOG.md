@@ -4,6 +4,10 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+Nothing was removed and there is no new migration. Some settings and rules that were ignored before now apply: read [UPGRADE.md](UPGRADE.md#from-10-to-11) before upgrading.
+
 ### Added
 - `has_many` fields have a row editor on the create and edit forms: add, change and remove related records, with the columns listed under the field's `fields`. The BREAD builder lists the fillable columns of the related model by itself, and offers to add them to a field saved without them. Removing a stored record asks first. Until now the form showed only a placeholder text.
 - The sign-in page links to the password reset page, which no link led to.

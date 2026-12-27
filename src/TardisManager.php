@@ -30,7 +30,7 @@ use Tardis\Theme\ThemeManager;
 class TardisManager
 {
     /** Used when Composer cannot tell (a path repository, a dev checkout). */
-    public const VERSION = '1.0.1';
+    public const VERSION = '1.1.0';
 
     public function plugins(): PluginManager
     {

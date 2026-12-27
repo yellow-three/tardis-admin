@@ -14,6 +14,24 @@ php artisan tardis:admin you@example.com   # authorization is on by default, see
 
 If you use `php artisan route:cache`, rebuild it after upgrading **and after creating a BREAD** (see "BREAD routes").
 
+## From 1.0 to 1.1
+
+```bash
+composer update yellow-three/tardis
+php artisan view:clear
+php artisan tardis:doctor   # reports definitions that need a look
+```
+
+There is no new migration and nothing was removed. These behaviours changed:
+
+- **Saved settings now apply.** The *auth*, *admin* and *media* settings were stored but ignored. Check them before upgrading: a value changed from the shipped preset now sets the sign-in and sign-out redirects, the minimum password length, the panel title and logo size, and the upload limits, disk and folder. With *auth → two-factor* on, every panel user must set up two-factor authentication before using the panel.
+- **Rules that were ignored now run.** `required: true` on a field, and the rules under a `repeater` or `has_many` field's `fields`, are checked on the form and in the JSON API, so a request that used to pass can be refused.
+- **`has_many` fields can be edited.** One that lists `fields` shows its rows on the form, and a row removed there deletes its record on save. One without `fields` shows a note and leaves the related records alone; choose *Add columns* on the builder's Relationships tab to edit them.
+- **Builder layouts are applied.** Field order, edit tabs and columns hidden in the Browse layout were stored but not used; lists and forms may look different.
+- **`translatable: true` is ignored on types that are not text**, such as numbers, dates and relations. `tardis:doctor` lists them.
+- **Excel needs `openspout/openspout` ^5.16.1 (PHP 8.4).** Earlier versions can run out of memory on a crafted `.xlsx` file. On PHP 8.3 set `tardis.bread.xlsx` to `false`; CSV is not affected.
+- **Published views** keep the old markup. Compare yours with the package's, above all `formfields/repeater`, `formfields/has-many`, the sidebar and the header.
+
 ## Authorization is on by default
 
 `TardisAuthorizationPlugin` is registered and enabled, and the admin middleware requires the `access admin` ability. A user with no role cannot open the panel. Run `tardis:admin` once. Set `tardis.authorization.enabled` to `false` only if you register your own `AuthorizationPlugin` or protect `/admin` another way.

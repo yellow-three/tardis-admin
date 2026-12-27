@@ -1,6 +1,6 @@
 # Tardis Release Notes
 
-Package version: `1.0.1` (`Tardis\Tardis::version()`), a bug-fix release of 1.0, the first stable release. The sections headed 0.1 were already in the 0.1.0 pre-release; the ones headed 1.x are new in 1.0. See [UPGRADE.md](UPGRADE.md) for every change you need to make.
+Package version: `1.1.0` (`Tardis\Tardis::version()`), the first feature release after 1.0. The sections headed 0.1 were already in the 0.1.0 pre-release; the ones headed 1.x are new in 1.0; the ones headed 1.1 are new in 1.1. See [UPGRADE.md](UPGRADE.md) for every change you need to make.
 
 ## What the package includes
 
@@ -422,3 +422,36 @@ A second pass tested the suspects the first audit could not prove. Regression te
 - **Activity log:** values whose key names a password, token, secret, key or recovery code are stored as `[redacted]` for every entry, including nested audit payloads; flags such as `password_changed` stay readable. Add your own field names with `tardis.activity_log.redact`.
 - **Generated models:** a column name created with raw SQL could become PHP code in a model generated from the Database screen or `tardis:make:model`. Only identifiers are accepted now (a column that is not one is skipped with a warning), values are written with `var_export()`, and `--path` must be inside the application.
 - **Users and roles:** a manager who is not a super administrator cannot open or change a super administrator's roles, edit or delete the super-admin role, or delete the permissions the package seeds (such as `access admin`). The users screen answers 403 for those actions instead of a message at save time.
+
+## 1.1 — records and forms
+
+- **Related records on the form:** a `has_many` field has a row editor to add, change and remove related records. The BREAD builder lists the related model's editable columns by itself. Removing a stored record asks first, and a record someone else added in the meantime raises the usual conflict message instead of being deleted.
+- **Rules for rows:** each entry in the `fields` of a `repeater` or `has_many` takes its own validation rules, and the form shows the row number next to the error (R70).
+- **Clearer errors:** messages name the field by its label, a field can carry its own `validation_messages` (R60), a blank column the database requires is reported instead of ending in an SQL error, and deleting a record that others still use says so.
+- **Values from the model:** a choice field takes its options from the model's `{camelName}List()` method when there is one (R73).
+- **Longer texts in lists:** `strip_tags` and `display_length` shorten a cell in the list only (R71).
+
+## 1.1 — BREAD builder and lists
+
+- The builder detects field types from casts and column types, offers every registered type, and edits options, rules and extra settings in the field drawer.
+- What is set in the builder is now what the panel shows: field order, edit tabs, hidden columns and relation fields in the detail layout were stored but not applied.
+- Lists show readable values (option labels, translated Yes/No, dates in the application's time zone, thumbnails, colours), and their actions follow the abilities of each record.
+- Lists, exports and the Users page run fewer queries: related records are read once per page or chunk.
+
+## 1.1 — media and maps
+
+- **Cropping:** the media edit screen crops an image by dragging, at a free or fixed ratio, as a new file or in place of the original (R75). Phone photos come out upright.
+- **Safer renaming:** a name that is taken is refused; it used to replace the other file.
+- **Map picker:** a `coordinates` field can show a Leaflet map. It is off until `tardis.maps.tiles` is set, and no outside request is made before that (R77).
+- `image()` and `thumbnail()` helpers for the front end (R74).
+
+## 1.1 — menu, sign-in and settings
+
+- The menu builder orders items by dragging and nests them one level deep (R58); the sidebar follows without a reload.
+- The sign-in page links to the password reset page.
+- The settings under *auth*, *admin* and *media* were saved but had no effect; they apply now, including requiring two-factor authentication for everyone.
+- Plugins can filter the media library (`FilterMedia`) and the fields of a BREAD screen (`FilterLayouts`) (R59).
+
+## 1.1 — tried in a real browser
+
+Every panel screen was gone through in a browser on a new Laravel application. The panel actions that failed or did nothing there are fixed; the [changelog](CHANGELOG.md) lists each one.
