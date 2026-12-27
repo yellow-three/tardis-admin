@@ -1,7 +1,7 @@
 <div>
     <x-tardis::page-header
         :title="__('tardis::system.log_viewer')"
-        :description="__('tardis::system.read_only_notice')"
+        :description="__('tardis::system.log_viewer_description')"
     />
 
     <!-- Controls -->

@@ -11,7 +11,8 @@
     x-on:keydown.escape.window="open = false"
     x-show="open"
     x-cloak
-    class="modal modal-open"
+    class="modal"
+    x-bind:class="{ 'modal-open': open }"
     role="dialog"
     aria-modal="true"
     @if ($title) aria-label="{{ $title }}" @endif

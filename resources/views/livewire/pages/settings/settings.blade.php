@@ -1,4 +1,5 @@
-<div x-data="{
+{{-- Ctrl+S is bound here, not with addEventListener(): Alpine removes it when wire:navigate leaves the page. --}}
+<div @keydown.window.ctrl.s.prevent="$wire.save()" @keydown.window.meta.s.prevent="$wire.save()" x-data="{
     notification: null,
     notificationTimeout: null,
     showNotification(type, message) {
@@ -7,13 +8,6 @@
         this.notificationTimeout = setTimeout(() => { this.notification = null }, 3000);
     }
 }" x-init="
-    // Ctrl+S shortcut; the save() result arrives through the events below.
-    window.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-            e.preventDefault();
-            $wire.save();
-        }
-    });
     $wire.$on('settings-saved', () => {
         showNotification('success', @js(__('tardis::settings.saved')));
     });
@@ -56,11 +50,11 @@
                 {{ __('tardis::settings.add_group') }}
             </button>
             <button wire:click="openImportModal" class="btn btn-outline btn-sm gap-2">
-                <x-tardis::icon name="folder" class="w-4 h-4" />
+                <x-tardis::icon name="arrow-down-tray" class="w-4 h-4" />
                 {{ __('tardis::settings.import') }}
             </button>
             <button wire:click="openExportModal" class="btn btn-outline btn-sm gap-2">
-                <x-tardis::icon name="check" class="w-4 h-4" />
+                <x-tardis::icon name="arrow-up-tray" class="w-4 h-4" />
                 {{ __('tardis::settings.export') }}
             </button>
             <button wire:click="$set('showAddModal', true)" class="btn btn-primary btn-sm gap-2">
@@ -304,35 +298,20 @@
                                             </button>
                                         </div>
 
-                                    {{-- Media Picker / Image --}}
-                                    @elseif ($setting['type'] === 'media_picker' || $setting['type'] === 'image')
-                                        <div class="flex gap-2 items-center">
-                                            <input
-                                                type="text"
-                                                id="setting-{{ $setting['uuid'] }}"
-                                                wire:model="values.{{ $activeGroup }}.{{ $setting['key'] }}"
-                                                placeholder="{{ __('tardis::settings.media_path_or_url') }}"
-                                                class="input flex-1"
-                                            />
-                                            <button class="btn btn-outline btn-square" title="{{ __('tardis::settings.browse_media') }}">
-                                                <x-tardis::icon name="folder" class="w-4 h-4" />
-                                            </button>
-                                        </div>
-
-                                    {{-- File --}}
-                                    @elseif ($setting['type'] === 'file')
-                                        <div class="flex gap-2 items-center">
-                                            <input
-                                                type="text"
-                                                id="setting-{{ $setting['uuid'] }}"
-                                                wire:model="values.{{ $activeGroup }}.{{ $setting['key'] }}"
-                                                placeholder="{{ __('tardis::settings.file_path') }}"
-                                                class="input flex-1"
-                                            />
-                                            <button class="btn btn-outline btn-square" title="{{ __('tardis::settings.browse_files') }}">
-                                                <x-tardis::icon name="folder" class="w-4 h-4" />
-                                            </button>
-                                        </div>
+                                    {{-- Media Picker / Image / File: the field record forms use, with its library dialog --}}
+                                    @elseif (in_array($setting['type'], ['media_picker', 'image', 'file'], true))
+                                        @include('tardis::formfields.media-picker', [
+                                            'id' => 'setting-'.$setting['uuid'],
+                                            'model' => 'values.'.$activeGroup.'.'.$setting['key'],
+                                            'mimes' => $setting['type'] === 'image' ? ['image/*'] : [],
+                                            'max' => 0,
+                                            'min' => 0,
+                                            'multiple' => false,
+                                            'showFolders' => true,
+                                            'disabled' => false,
+                                            'readonly' => false,
+                                            'extraAttributes' => [],
+                                        ])
 
                                     {{-- Fallback --}}
                                     @else
@@ -578,6 +557,7 @@
                         <span class="text-base-content">{{ __('tardis::settings.json_data') }}</span>
                     </label>
                     <textarea
+                        x-ref="exportJson"
                         class="textarea font-mono text-sm"
                         rows="10"
                         readonly
@@ -586,7 +566,7 @@
 
                 <div class="modal-action">
                     <button type="button" wire:click="$set('showExportModal', false)" class="btn btn-ghost">{{ __('tardis::settings.close_2') }}</button>
-                    <button type="button" onclick="navigator.clipboard.writeText(document.querySelector('[wire\\\\:model=exportJson]').value || document.querySelector('textarea[readonly]').value)" class="btn btn-primary">{{ __('tardis::settings.copy_to_clipboard') }}</button>
+                    <button type="button" x-on:click="$refs.exportJson.select(); (navigator.clipboard ? navigator.clipboard.writeText($refs.exportJson.value) : Promise.resolve(document.execCommand('copy'))).then(() => showNotification('success', @js(__('tardis::settings.copied'))))" class="btn btn-primary">{{ __('tardis::settings.copy_to_clipboard') }}</button>
                 </div>
             </div>
             <form method="dialog" class="modal-backdrop">

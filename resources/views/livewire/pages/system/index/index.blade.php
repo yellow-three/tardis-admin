@@ -3,11 +3,11 @@
         :title="__('tardis::system.diagnostics')"
         :description="__('tardis::system.read_only_notice')"
     >
-        <x-slot:actions>
+        <x-slot:action>
             <button wire:click="$refresh" wire:loading.attr="disabled" class="btn btn-sm btn-primary">
                 {{ __('tardis::system.run_checks') }}
             </button>
-        </x-slot:actions>
+        </x-slot:action>
     </x-tardis::page-header>
 
     <!-- Summary -->

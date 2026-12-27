@@ -25,4 +25,5 @@ return [
     'two_factor_verify' => 'Verify',
     'two_factor_cancel' => 'Back to sign-in',
     'two_factor_wrong' => 'That code is not valid.',
+    'failed' => 'The email address or password is not correct.',
 ];

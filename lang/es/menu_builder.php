@@ -26,4 +26,5 @@ return [
     'parent' => 'Elemento padre',
     'top_level' => 'Nivel superior',
     'children_of' => 'Elementos bajo :title',
+    'unknown_icon' => 'No existe ningún heroicon llamado «:icon».',
 ];

@@ -131,4 +131,5 @@ return [
     'yes' => 'Ja',
     'no' => 'Nein',
     'browse_records_for_this_resource' => 'Datensätze dieser Ressource durchsuchen.',
+    'confirm_restore' => 'Diese Sicherung wiederherstellen? Die aktuelle Definition wird zuerst gesichert.',
 ];

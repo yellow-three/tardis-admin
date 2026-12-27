@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'Ajuste',
     'still_used' => 'Este archivo aún se usa en :count lugar.|Este archivo aún se usa en :count lugares.',
     'directory' => 'Directorio',
+    'delete_file' => 'Eliminar archivo',
+    'delete_folder' => 'Eliminar carpeta',
+    'delete_items' => 'Eliminar :count elemento|Eliminar :count elementos',
+    'name_taken' => '«:name» ya existe en esta carpeta.',
+    'grid_view' => 'Vista de cuadrícula',
+    'list_view' => 'Vista de lista',
 ];

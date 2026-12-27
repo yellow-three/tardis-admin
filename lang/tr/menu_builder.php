@@ -26,4 +26,5 @@ return [
     'parent' => 'Üst öğe',
     'top_level' => 'En üst düzey',
     'children_of' => ':title altındaki öğeler',
+    'unknown_icon' => '":icon" adında bir heroicon yok.',
 ];

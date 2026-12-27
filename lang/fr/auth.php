@@ -25,4 +25,5 @@ return [
     'two_factor_verify' => 'Vérifier',
     'two_factor_cancel' => 'Retour à la connexion',
     'two_factor_wrong' => 'Ce code n\'est pas valide.',
+    'failed' => 'L’adresse e-mail ou le mot de passe est incorrect.',
 ];

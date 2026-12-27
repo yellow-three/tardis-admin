@@ -1,7 +1,7 @@
 <div>
     <x-tardis::page-header
         :title="__('tardis::system.command_runner')"
-        :description="__('tardis::system.confirm_run')"
+        :description="__('tardis::system.command_runner_description')"
     />
 
     @unless ($this->enabled)

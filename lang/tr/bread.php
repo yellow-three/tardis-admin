@@ -129,4 +129,5 @@ return [
     'yes' => 'Evet',
     'no' => 'Hayır',
     'browse_records_for_this_resource' => 'Bu kaynağın kayıtlarına göz atın.',
+    'confirm_restore' => 'Bu yedek geri yüklensin mi? Önce geçerli tanımın yedeği alınır.',
 ];

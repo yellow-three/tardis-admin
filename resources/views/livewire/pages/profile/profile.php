@@ -40,7 +40,7 @@ new #[Title('tardis::shell.titles.profile')] #[Layout('tardis::layouts.admin')] 
         $accounts = $this->accounts();
         $before = $accounts->describe($user);
 
-        $this->validate($accounts->rules($user->getKey(), passwordRequired: false));
+        $this->validate($accounts->rules($user->getKey(), passwordRequired: false), [], $accounts->attributes());
 
         // Changing the email (where reset links go) or the password takes the
         // current password, so an unattended session cannot take the account.

@@ -26,4 +26,5 @@ return [
     'parent' => 'Parent item',
     'top_level' => 'Top level',
     'children_of' => 'Items under :title',
+    'unknown_icon' => 'There is no heroicon named ":icon".',
 ];

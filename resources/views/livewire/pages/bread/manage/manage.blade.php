@@ -91,7 +91,7 @@
                                                     <li>
                                                         <button
                                                             wire:click="rollback(@js($slug), @js($backup['name']))"
-                                                            wire:confirm="Restore this backup? The current definition will be snapshotted first."
+                                                            wire:confirm="{{ __('tardis::bread.confirm_restore') }}"
                                                             class="justify-between font-mono text-xs"
                                                         >
                                                             <span class="truncate">{{ $backup['date'] }}</span>

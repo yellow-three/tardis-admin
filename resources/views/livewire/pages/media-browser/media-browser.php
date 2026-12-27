@@ -2,6 +2,7 @@
 
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -288,7 +289,7 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
         $mediaSettings = app(MediaSettings::class);
         $allowed = implode(',', $mediaSettings->allowedExtensions());
 
-        $this->validate([
+        $rules = [
             'newUploads.*' => array_values(array_filter([
                 'required',
                 'file',
@@ -298,7 +299,23 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
                 $allowed !== '' ? 'extensions:'.$allowed : null,
                 $allowed !== '' ? 'mimes:'.$allowed : null,
             ])),
-        ]);
+        ];
+
+        // Messages name the file: with several chosen, "newUploads.2" says nothing.
+        $names = [];
+        foreach ($files as $index => $file) {
+            $names["newUploads.{$index}"] = $file->getClientOriginalName();
+        }
+
+        try {
+            $this->validate($rules, [], $names);
+        } catch (ValidationException $exception) {
+            // The refused files must not stay behind as an upload in progress.
+            $this->newUploads = [];
+            $this->uploadInputKey++;
+
+            throw $exception;
+        }
 
         $manager = app(MediaManager::class);
         foreach ($files as $file) {
@@ -345,6 +362,13 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
         ]);
 
         $manager = app(MediaManager::class);
+
+        if ($manager->exists(ltrim($this->currentPath.'/'.$this->newDirectoryName, '/'))) {
+            $this->addError('newDirectoryName', __('tardis::media.name_taken', ['name' => $this->newDirectoryName]));
+
+            return;
+        }
+
         $manager->createDirectory($this->currentPath, $this->newDirectoryName);
 
         $this->newDirectoryName = null;
@@ -378,7 +402,22 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
             return;
         }
 
-        $manager->rename($this->renamePath, $this->renameNewName);
+        $renamed = (string) $this->renamePath;
+        $parent = dirname($renamed);
+        $target = ($parent === '.' ? '' : $parent.'/').$this->renameNewName;
+
+        // Moving a file onto another one replaces it without a trace.
+        if ($target !== $renamed && $manager->exists($target)) {
+            $this->addError('renameNewName', __('tardis::media.name_taken', ['name' => $this->renameNewName]));
+
+            return;
+        }
+
+        $manager->rename($renamed, $this->renameNewName);
+
+        if (($this->infoFile['relative_path'] ?? null) === $renamed) {
+            $this->showFileInfo($target);
+        }
 
         $this->renamePath = null;
         $this->showRenameModal = false;
@@ -411,6 +450,10 @@ new #[Title('tardis::shell.titles.media')] #[Layout('tardis::layouts.admin')] cl
             $this->selectedFiles = [];
         } elseif ($this->deletePath) {
             $this->deleteTarget($manager, $this->deletePath);
+        }
+
+        if ($this->infoFile !== null && ! $manager->exists((string) $this->infoFile['relative_path'])) {
+            $this->closeFileInfo();
         }
 
         $this->deletePath = null;

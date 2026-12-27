@@ -41,6 +41,7 @@ new #[Title('tardis::auth.login')] #[Layout('tardis::layouts.auth')] class exten
 
         if ($limiter->tooManyAttempts($key, 5)) {
             $this->error = __('tardis::auth.too_many_attempts', ['seconds' => $limiter->availableIn($key)]);
+            $this->password = '';
 
             return;
         }
@@ -79,7 +80,8 @@ new #[Title('tardis::auth.login')] #[Layout('tardis::layouts.auth')] class exten
         $limiter->hit($key);
         app(\Tardis\Bread\ActivityLogger::class)->audit('tardis.auth', 'sign_in_failed', ['email' => mb_substr($this->email, 0, 255)]);
 
-        $this->error = __('auth.failed');
+        $this->error = __('tardis::auth.failed');
+        $this->password = '';
     }
 }; ?>
 

@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'إعداد',
     'still_used' => 'لا يزال هذا الملف مستخدمًا في :count موضع.|لا يزال هذا الملف مستخدمًا في :count مواضع.',
     'directory' => 'مجلد',
+    'delete_file' => 'حذف الملف',
+    'delete_folder' => 'حذف المجلد',
+    'delete_items' => 'حذف :count عنصر|حذف :count عناصر',
+    'name_taken' => '":name" موجود بالفعل في هذا المجلد.',
+    'grid_view' => 'عرض شبكي',
+    'list_view' => 'عرض القائمة',
 ];

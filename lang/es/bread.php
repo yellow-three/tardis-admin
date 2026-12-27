@@ -131,4 +131,5 @@ return [
     'yes' => 'Sí',
     'no' => 'No',
     'browse_records_for_this_resource' => 'Explora los registros de este recurso.',
+    'confirm_restore' => '¿Restaurar esta copia de seguridad? Primero se guarda una copia de la definición actual.',
 ];

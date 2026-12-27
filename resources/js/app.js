@@ -544,6 +544,22 @@ import imageCrop from './image-crop.js';
         Alpine.data('tardisCoordinatesMap', coordinatesMap);
     });
 
+    // Escape closes the top dialog the way a click beside it does. Dialogs drawn
+    // by the server have no script of their own; one that closes itself (an
+    // Alpine flag) has no close control in its backdrop and is left alone.
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || event.defaultPrevented) {
+            return;
+        }
+
+        var dialogs = document.querySelectorAll('.modal.modal-open');
+        var backdrop = dialogs.length ? dialogs[dialogs.length - 1].querySelector(':scope > .modal-backdrop') : null;
+
+        if (backdrop) {
+            (backdrop.querySelector('button') || backdrop).click();
+        }
+    });
+
     // Livewire components can raise a toast with $this->dispatch('tardis-toast', message: '...', type: 'success').
     window.addEventListener('tardis-toast', function (event) {
         var detail = event.detail || {};

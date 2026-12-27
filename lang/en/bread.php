@@ -131,4 +131,5 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'browse_records_for_this_resource' => 'Browse records for this resource.',
+    'confirm_restore' => 'Restore this backup? The current definition is backed up first.',
 ];

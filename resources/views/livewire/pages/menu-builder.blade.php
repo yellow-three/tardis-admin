@@ -232,6 +232,12 @@ new #[Title('tardis::menu_builder.title')] #[Layout('tardis::layouts.admin')] cl
     {
         $this->resetErrorBag();
 
+        if (trim($this->linkIcon) !== '' && ! app(MenuManager::class)->hasIcon(trim($this->linkIcon))) {
+            $this->addError('linkIcon', __('tardis::menu_builder.unknown_icon', ['icon' => trim($this->linkIcon)]));
+
+            return;
+        }
+
         try {
             app(MenuOverlay::class)->addCustom([
                 'title' => $this->linkTitle,
@@ -317,6 +323,7 @@ new #[Title('tardis::menu_builder.title')] #[Layout('tardis::layouts.admin')] cl
             <label class="flex flex-col gap-1">
                 <span class="font-medium">{{ __('tardis::menu_builder.icon') }}</span>
                 <input type="text" wire:model="linkIcon" class="input w-full" placeholder="link" />
+                @error('linkIcon') <span class="text-error text-xs">{{ $message }}</span> @enderror
             </label>
             <label class="flex flex-col gap-1">
                 <span class="font-medium">{{ __('tardis::menu_builder.section') }}</span>

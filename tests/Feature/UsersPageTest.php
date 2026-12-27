@@ -143,3 +143,13 @@ test('every user is reachable through the pages', function () {
 
     expect(count($page->get('users')->items()))->toBe($total - 25);
 });
+
+test('user form errors name the field, not the form array', function () {
+    giveRole($this->ada, $this->superRole);
+
+    Livewire::test('tardis::pages.users')
+        ->call('openCreate')
+        ->call('saveUser')
+        ->assertHasErrors(['userForm.name', 'userForm.email', 'userForm.password'])
+        ->assertDontSee('user form');
+});

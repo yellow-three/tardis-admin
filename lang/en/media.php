@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'Setting',
     'still_used' => 'This file is still used in :count place.|This file is still used in :count places.',
     'directory' => 'Directory',
+    'delete_file' => 'Delete file',
+    'delete_folder' => 'Delete folder',
+    'delete_items' => 'Delete :count item|Delete :count items',
+    'name_taken' => '":name" already exists in this folder.',
+    'grid_view' => 'Grid view',
+    'list_view' => 'List view',
 ];

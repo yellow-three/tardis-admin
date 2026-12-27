@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'فعّله وأدرج الأوامر المسموحة في الإعدادات.',
     'not_allowed' => 'هذا الأمر غير مسموح.',
     'confirm_run' => 'تشغيل هذا الأمر؟',
+    'command_runner_description' => 'شغّل أمر Artisan مسموحًا به واقرأ ناتجه.',
+    'log_viewer_description' => 'اقرأ ملفات سجل التطبيق.',
 ];

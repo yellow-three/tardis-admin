@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'Réglage',
     'still_used' => 'Ce fichier est encore utilisé à :count endroit.|Ce fichier est encore utilisé à :count endroits.',
     'directory' => 'Dossier',
+    'delete_file' => 'Supprimer le fichier',
+    'delete_folder' => 'Supprimer le dossier',
+    'delete_items' => 'Supprimer :count élément|Supprimer :count éléments',
+    'name_taken' => '« :name » existe déjà dans ce dossier.',
+    'grid_view' => 'Vue en grille',
+    'list_view' => 'Vue en liste',
 ];

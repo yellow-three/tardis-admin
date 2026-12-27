@@ -131,4 +131,5 @@ return [
     'yes' => 'Oui',
     'no' => 'Non',
     'browse_records_for_this_resource' => 'Parcourir les enregistrements de cette ressource.',
+    'confirm_restore' => 'Restaurer cette sauvegarde ? La définition actuelle est d’abord sauvegardée.',
 ];

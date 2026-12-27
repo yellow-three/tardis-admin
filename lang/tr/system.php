@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'Yapılandırmada etkinleştirin ve komutlara izin verin.',
     'not_allowed' => 'Bu komuta izin verilmiyor.',
     'confirm_run' => 'Bu komut çalıştırılsın mı?',
+    'command_runner_description' => 'İzin verilen bir Artisan komutunu çalıştırın ve çıktısını okuyun.',
+    'log_viewer_description' => 'Uygulamanın günlük dosyalarını okuyun.',
 ];

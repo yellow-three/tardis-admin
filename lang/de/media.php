@@ -89,4 +89,10 @@ return [
     'usage_setting' => 'Einstellung',
     'still_used' => 'Diese Datei wird noch an :count Stelle verwendet.|Diese Datei wird noch an :count Stellen verwendet.',
     'directory' => 'Verzeichnis',
+    'delete_file' => 'Datei löschen',
+    'delete_folder' => 'Ordner löschen',
+    'delete_items' => ':count Element löschen|:count Elemente löschen',
+    'name_taken' => '„:name“ existiert in diesem Ordner bereits.',
+    'grid_view' => 'Rasteransicht',
+    'list_view' => 'Listenansicht',
 ];

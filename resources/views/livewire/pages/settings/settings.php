@@ -122,6 +122,8 @@ new #[Title('tardis::shell.titles.settings')] #[Layout('tardis::layouts.admin')]
 
     public function save(): void
     {
+        $this->resetErrorBag();
+
         $data = [];
         $errors = [];
 
@@ -142,11 +144,14 @@ new #[Title('tardis::shell.titles.settings')] #[Layout('tardis::layouts.admin')]
                 if (! empty($setting->validation)) {
                     $validator = Validator::make(
                         ['value' => $value],
-                        ['value' => $setting->validation]
+                        ['value' => $setting->validation],
+                        [],
+                        ['value' => $setting->name ?: $setting->key],
                     );
 
                     if ($validator->fails()) {
                         $errors[$setting->getFullKey()] = $validator->errors()->first('value');
+                        $this->addError("values.{$group}.{$key}", $errors[$setting->getFullKey()]);
 
                         continue;
                     }

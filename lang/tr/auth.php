@@ -25,4 +25,5 @@ return [
     'two_factor_verify' => 'Doğrula',
     'two_factor_cancel' => 'Girişe dön',
     'two_factor_wrong' => 'Bu kod geçerli değil.',
+    'failed' => 'E-posta adresi veya şifre doğru değil.',
 ];

@@ -25,4 +25,5 @@ return [
     'two_factor_verify' => 'Verificar',
     'two_factor_cancel' => 'Volver al inicio de sesión',
     'two_factor_wrong' => 'Ese código no es válido.',
+    'failed' => 'El correo electrónico o la contraseña no son correctos.',
 ];

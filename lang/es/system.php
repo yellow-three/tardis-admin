@@ -55,4 +55,6 @@ return [
     'runner_disabled_hint' => 'Actívalo y añade comandos a la lista de permitidos en la configuración.',
     'not_allowed' => 'Ese comando no está permitido.',
     'confirm_run' => '¿Ejecutar este comando?',
+    'command_runner_description' => 'Ejecuta un comando de Artisan permitido y lee su salida.',
+    'log_viewer_description' => 'Lee los archivos de registro de la aplicación.',
 ];

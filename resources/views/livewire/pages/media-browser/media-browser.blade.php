@@ -36,6 +36,18 @@
             </div>
         @endif
 
+        @php($uploadErrors = collect($errors->get('newUploads'))->merge(collect($errors->get('newUploads.*'))->flatten())->unique())
+        @if ($uploadErrors->isNotEmpty())
+            <div class="alert alert-error" role="alert">
+                <x-tardis::icon name="exclamation-circle" class="w-5 h-5" />
+                <ul>
+                    @foreach ($uploadErrors as $uploadError)
+                        <li>{{ $uploadError }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         {{-- Upload Progress --}}
         @if (!empty($newUploads))
             <div class="alert alert-info">
@@ -138,10 +150,10 @@
 
             {{-- View Toggle --}}
             <div class="join border border-base-300 rounded-lg bg-base-100">
-                <button wire:click="$set('viewMode', 'grid')" class="btn btn-ghost join-item px-3 {{ $viewMode === 'grid' ? 'btn-active' : '' }}">
+                <button type="button" wire:click="$set('viewMode', 'grid')" aria-label="{{ __('tardis::media.grid_view') }}" title="{{ __('tardis::media.grid_view') }}" aria-pressed="{{ $viewMode === 'grid' ? 'true' : 'false' }}" class="btn btn-ghost join-item px-3 {{ $viewMode === 'grid' ? 'btn-active' : '' }}">
                     <x-tardis::icon name="table-cells" class="w-5 h-5" />
                 </button>
-                <button wire:click="$set('viewMode', 'list')" class="btn btn-ghost join-item px-3 {{ $viewMode === 'list' ? 'btn-active' : '' }}">
+                <button type="button" wire:click="$set('viewMode', 'list')" aria-label="{{ __('tardis::media.list_view') }}" title="{{ __('tardis::media.list_view') }}" aria-pressed="{{ $viewMode === 'list' ? 'true' : 'false' }}" class="btn btn-ghost join-item px-3 {{ $viewMode === 'list' ? 'btn-active' : '' }}">
                     <x-tardis::icon name="bars-3" class="w-5 h-5" />
                 </button>
             </div>
@@ -305,25 +317,23 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <div class="dropdown dropdown-end">
-                                            <button tabindex="0" class="btn btn-ghost btn-xs">
-                                                <x-tardis::icon name="ellipsis-vertical" class="w-4 h-4" />
+                                        {{-- Plain buttons: a menu in here is cut off by the scrolling table. --}}
+                                        <div class="flex justify-end gap-1">
+                                            @if ($file['type'] !== 'directory')
+                                            <button type="button" wire:click="showFileInfo(@js($file['relative_path']))" class="btn btn-ghost btn-xs btn-square" aria-label="{{ __('tardis::media.info') }}" title="{{ __('tardis::media.info') }}">
+                                                <x-tardis::icon name="information-circle" class="w-4 h-4" />
                                             </button>
-                                            <ul tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-40 z-10 border border-base-200">
-                                                <li><a wire:click="showFileInfo(@js($file['relative_path']))">
-                                                    <x-tardis::icon name="information-circle" class="w-4 h-4" /> {{ __('tardis::media.info') }}
-                                                </a></li>
-                                                @if ($this->canRename())
-                                                    <li><a wire:click="confirmRename(@js($file['relative_path']))">
-                                                        <x-tardis::icon name="pencil-square" class="w-4 h-4" /> {{ __('tardis::media.rename') }}
-                                                    </a></li>
-                                                @endif
-                                                @if ($this->canDelete())
-                                                    <li><a wire:click="confirmDelete(@js($file['relative_path']))" class="text-error">
-                                                        <x-tardis::icon name="x-mark" class="w-4 h-4" /> {{ __('tardis::media.delete') }}
-                                                    </a></li>
-                                                @endif
-                                            </ul>
+                                            @endif
+                                            @if ($this->canRename())
+                                            <button type="button" wire:click="confirmRename(@js($file['relative_path']))" class="btn btn-ghost btn-xs btn-square" aria-label="{{ __('tardis::media.rename') }}" title="{{ __('tardis::media.rename') }}">
+                                                <x-tardis::icon name="pencil-square" class="w-4 h-4" />
+                                            </button>
+                                            @endif
+                                            @if ($this->canDelete())
+                                            <button type="button" wire:click="confirmDelete(@js($file['relative_path']))" class="btn btn-ghost btn-xs btn-square text-error" aria-label="{{ __('tardis::media.delete') }}" title="{{ __('tardis::media.delete') }}">
+                                                <x-tardis::icon name="x-mark" class="w-4 h-4" />
+                                            </button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -340,8 +350,9 @@
 
     {{-- Right Sidebar: File Info Panel (DaisyUI card) --}}
     @if ($showInfoModal && $infoFile)
-        <div class="w-80 flex-shrink-0">
-            <div class="card bg-base-100 border border-base-300 sticky top-20">
+        {{-- Beside the files on a wide screen, over them on a phone. --}}
+        <div class="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto p-3 lg:static lg:z-auto lg:max-h-none lg:w-80 lg:shrink-0 lg:overflow-visible lg:p-0">
+            <div class="card bg-base-100 border border-base-300 shadow-xl lg:sticky lg:top-20 lg:shadow-none">
                 <div class="card-body p-5 gap-4">
 
                     {{-- Preview Image --}}
@@ -360,7 +371,7 @@
                                 <span class="text-xs text-base-content/50">{{ $this->formatSize($infoFile['size'] ?? 0) }}</span>
                             </div>
                         </div>
-                        <button wire:click="closeFileInfo" class="btn btn-ghost btn-xs btn-square shrink-0">
+                        <button wire:click="closeFileInfo" class="btn btn-ghost btn-xs btn-square shrink-0" aria-label="{{ __('tardis::media.close') }}">
                             <x-tardis::icon name="x-mark" class="w-4 h-4" />
                         </button>
                     </div>
@@ -508,7 +519,7 @@
     <dialog class="modal modal-open">
         <div class="modal-box">
             <h3 class="font-bold text-lg">
-                {{ $deleteIsBulk ? 'Delete ' . count($selectedFiles) . ' Item(s)' : ($deleteIsDirectory ? 'Delete Folder' : 'Delete File') }}
+                {{ $deleteIsBulk ? trans_choice('tardis::media.delete_items', count($selectedFiles), ['count' => count($selectedFiles)]) : ($deleteIsDirectory ? __('tardis::media.delete_folder') : __('tardis::media.delete_file')) }}
             </h3>
             @if ($deleteIsBulk)
                 <p class="py-4">{!! __('tardis::media.confirm_delete_selected', ['count' => '<strong>'.count($selectedFiles).'</strong>']) !!}</p>
