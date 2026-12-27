@@ -87,6 +87,7 @@ return [
     'related_model' => 'İlişkili model',
     'relationships_help' => 'Bir ilişkiyi forma aranabilir seçici olarak ekleyin. belongsTo ilişkisi kendi yabancı anahtar sütununu seçiciye çevirir.',
     'add_to_form' => 'Forma ekle',
+    'add_child_columns' => 'Sütunları ekle',
     'on_form' => 'Formda',
     'relation_not_supported' => 'Henüz desteklenmiyor',
     'general' => 'Genel',

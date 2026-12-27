@@ -87,6 +87,7 @@ return [
     'related_model' => 'Verknüpftes Modell',
     'relationships_help' => 'Fügen Sie dem Formular eine Beziehung als durchsuchbare Auswahl hinzu. Bei einer belongsTo-Beziehung wird die Fremdschlüsselspalte zur Auswahl.',
     'add_to_form' => 'Zum Formular hinzufügen',
+    'add_child_columns' => 'Spalten hinzufügen',
     'on_form' => 'Im Formular',
     'relation_not_supported' => 'Noch nicht unterstützt',
     'general' => 'Allgemein',

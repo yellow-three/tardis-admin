@@ -130,6 +130,11 @@ new #[Title('tardis::auth.reset_password')] #[Layout('tardis::layouts.auth')] cl
                     placeholder="••••••••"
                     class="input w-full"
                 />
+                @error('passwordConfirmation')
+                    <label class="label">
+                        <span class="text-error">{{ $message }}</span>
+                    </label>
+                @enderror
             </div>
 
             <button type="submit" class="btn btn-primary btn-block">

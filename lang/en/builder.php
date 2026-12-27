@@ -87,6 +87,7 @@ return [
     'related_model' => 'Related Model',
     'relationships_help' => 'Add a relationship to the form as a searchable picker. A belongsTo turns its foreign key column into the picker.',
     'add_to_form' => 'Add to form',
+    'add_child_columns' => 'Add columns',
     'on_form' => 'On the form',
     'relation_not_supported' => 'Not supported yet',
     'general' => 'General',

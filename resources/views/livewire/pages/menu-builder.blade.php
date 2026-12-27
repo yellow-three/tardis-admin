@@ -275,6 +275,8 @@ new #[Title('tardis::menu_builder.title')] #[Layout('tardis::layouts.admin')] cl
     protected function audit(string $action, array $values = []): void
     {
         app(ActivityLogger::class)->audit('tardis.admin_menu', $action, $values);
+        // Every change is audited, and every change shows in the sidebar.
+        $this->dispatch('tardis-menu-changed');
     }
 }; ?>
 

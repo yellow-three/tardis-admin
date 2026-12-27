@@ -1,4 +1,5 @@
-<div x-data="{ rows: @entangle($model).live }" class="flex flex-col gap-3">
+{{-- Not .live: with a request per keystroke a late answer puts back older rows and loses what was typed since. --}}
+<div x-data="{ rows: @entangle($model) }" class="flex flex-col gap-3">
     <template x-for="(row, index) in rows" :key="index">
         <div class="card bg-base-200 border border-base-300">
             <div class="card-body p-4 gap-3">
@@ -8,15 +9,15 @@
                             <span class="text-base-content/70 text-sm" x-text="sub.label"></span>
 
                             <template x-if="sub.type === 'textarea'">
-                                <textarea class="textarea w-full" rows="3" x-model="rows[index][sub.name]"></textarea>
+                                <textarea class="textarea w-full" rows="3" x-model="row[sub.name]"></textarea>
                             </template>
 
                             <template x-if="sub.type === 'number'">
-                                <input type="number" step="any" class="input w-full" x-model="rows[index][sub.name]" />
+                                <input type="number" step="any" class="input w-full" x-model="row[sub.name]" />
                             </template>
 
                             <template x-if="sub.type === 'select'">
-                                <select class="select w-full" x-model="rows[index][sub.name]">
+                                <select class="select w-full" x-model="row[sub.name]">
                                     <option value="">—</option>
                                     <template x-for="pair in Object.entries(sub.options)" :key="pair[0]">
                                         <option :value="pair[0]" x-text="pair[1]"></option>
@@ -25,7 +26,7 @@
                             </template>
 
                             <template x-if="sub.type === 'text'">
-                                <input type="text" class="input w-full" x-model="rows[index][sub.name]" />
+                                <input type="text" class="input w-full" x-model="row[sub.name]" />
                             </template>
                         </label>
                     </template>
@@ -35,7 +36,12 @@
                     <button
                         type="button"
                         class="btn btn-ghost btn-xs w-fit"
-                        @click="rows.splice(index, 1)"
+                        @isset($rowKey)
+                            {{-- A row with a key is a stored record, which saving deletes. --}}
+                            @click="if (! row[@js($rowKey)] || window.confirm(@js(__('tardis::bread.confirm_remove_child_row')))) rows.splice(index, 1)"
+                        @else
+                            @click="rows.splice(index, 1)"
+                        @endisset
                     >{{ __('tardis::bread.remove_row') }}</button>
                 @endif
             </div>

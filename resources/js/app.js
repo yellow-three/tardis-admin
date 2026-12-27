@@ -544,6 +544,34 @@ import imageCrop from './image-crop.js';
         Alpine.data('tardisCoordinatesMap', coordinatesMap);
     });
 
+    // The sidebar is part of the layout, which Livewire does not render again.
+    // It is read from this page's own address, so the active item stays marked.
+    var menuRequest = null;
+
+    window.addEventListener('tardis-menu-changed', function () {
+        if (menuRequest) {
+            menuRequest.abort();
+        }
+
+        menuRequest = new AbortController();
+
+        fetch(window.location.href, { credentials: 'same-origin', signal: menuRequest.signal })
+            .then(function (response) {
+                return response.ok ? response.text() : '';
+            })
+            .then(function (html) {
+                var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('tardis-sidebar-menu');
+                var menu = document.getElementById('tardis-sidebar-menu');
+
+                if (fresh && menu) {
+                    menu.innerHTML = fresh.innerHTML;
+                }
+            })
+            .catch(function () {
+                // Superseded by a newer change, or offline: the next page load shows it.
+            });
+    });
+
     // Escape closes the top dialog the way a click beside it does. Dialogs drawn
     // by the server have no script of their own; one that closes itself (an
     // Alpine flag) has no close control in its backdrop and is left alone.

@@ -87,6 +87,7 @@ return [
     'related_model' => 'Modelo relacionado',
     'relationships_help' => 'Añade una relación al formulario como selector con búsqueda. Una belongsTo convierte su columna de clave foránea en el selector.',
     'add_to_form' => 'Añadir al formulario',
+    'add_child_columns' => 'Añadir columnas',
     'on_form' => 'En el formulario',
     'relation_not_supported' => 'Aún no compatible',
     'general' => 'General',

@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Añade un nuevo registro a este recurso BREAD.',
     'relation_none' => 'Ninguno',
     'no_matches_found' => 'No se encontraron coincidencias.',
-    'related_items_will_be_managed_here' => 'Los elementos relacionados se gestionarán aquí.',
+    'related_items_will_be_managed_here' => 'Para editar estos registros aquí, abre este recurso en el constructor BREAD y elige «Añadir columnas» en la pestaña Relaciones.',
     'cancel' => 'Cancelar',
     'save' => 'Guardar',
     'update_the_selected_record' => 'Actualiza el registro seleccionado.',
@@ -132,4 +132,6 @@ return [
     'no' => 'No',
     'browse_records_for_this_resource' => 'Explora los registros de este recurso.',
     'confirm_restore' => '¿Restaurar esta copia de seguridad? Primero se guarda una copia de la definición actual.',
+    'child_rows_deleted_on_save' => 'La fila que quites se elimina al guardar.',
+    'confirm_remove_child_row' => 'Este registro se eliminará al guardar el formulario. ¿Quitarlo?',
 ];

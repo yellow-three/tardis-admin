@@ -261,3 +261,28 @@ test('escape in the crop confirmation closes it and keeps the selection', functi
     expect(substr_count($source, 'keydown.escape.window'))->toBe(1)
         ->and($source)->toContain('confirmOpen ? confirmOpen = false : clear()');
 });
+
+test('the reset form says when the two passwords differ', function () {
+    Livewire::test('tardis::pages.reset-password', ['token' => 'abc'])
+        ->set('email', 'ada@example.test')
+        ->set('password', 'long-enough-1')
+        ->set('passwordConfirmation', 'something-else')
+        ->call('resetPassword')
+        ->assertHasErrors('passwordConfirmation')
+        ->assertSee('must match');
+});
+
+test('the panel header leaves the page heading to the page', function () {
+    // The title in the bar and the page's own heading made two h1 per page.
+    expect(Blade::render('<x-tardis::admin-header title="Products" />'))->toContain('Products')->not->toContain('<h1');
+});
+
+test('every menu builder change tells the page to refresh its sidebar', function () {
+    $page = Livewire::test('tardis::pages.menu-builder')
+        ->set('linkTitle', 'Docs')->set('linkUrl', '/docs')
+        ->call('addLink')->assertDispatched('tardis-menu-changed');
+
+    $id = collect(app(MenuOverlay::class)->custom())->keys()->first();
+    $page->call('toggle', (string) $id)->assertDispatched('tardis-menu-changed')
+        ->call('resetMenu')->assertDispatched('tardis-menu-changed');
+});

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tardis\Bread\BreadDefinition;
+use Tardis\Bread\ModelReflector;
 
 /**
  * Turns a relationship the builder detected on a model (ModelReflector) into
@@ -21,6 +22,17 @@ final class RelationFieldFactory
         'hasOne' => 'has_one',
         'belongsToMany' => 'belongs_to_many',
         'hasMany' => 'has_many',
+    ];
+
+    /** Field type of a related record's column => input of the row editor. */
+    private const ROW_TYPES = [
+        'text' => 'text',
+        'email' => 'text',
+        'url' => 'text',
+        'slug' => 'text',
+        'number' => 'number',
+        'textarea' => 'textarea',
+        'select' => 'select',
     ];
 
     /** Columns tried, in order, as the label of a related record. */
@@ -72,8 +84,59 @@ final class RelationFieldFactory
             'validation' => $existing['validation'] ?? [],
             'relation' => $relation,
             'model' => $model,
-            'label_column' => self::labelColumn($model),
+            'label_column' => $existing['label_column'] ?? self::labelColumn($model),
+            ...($type === 'has_many' ? [
+                'fields' => ($existing['fields'] ?? []) ?: self::childFields($model, (string) ($detected['foreign_key'] ?? '')),
+            ] : []),
         ];
+    }
+
+    /**
+     * The columns of a related record a row on the form can edit: fillable,
+     * not hidden, of a type the row editor has an input for. The link to the
+     * parent is filled in on save, and a bare id of another record is only
+     * offered when the table cannot do without it.
+     *
+     * @param  class-string<Model>  $model
+     * @return list<array<string, mixed>>
+     */
+    private static function childFields(string $model, string $foreignKey): array
+    {
+        $hidden = (new $model)->getHidden();
+        $columns = ModelReflector::schemaColumns($model, (new $model)->getTable());
+        $fields = [];
+
+        foreach (ModelReflector::getFields($model) as $name => $field) {
+            $type = self::ROW_TYPES[$field['type']] ?? null;
+
+            if ($type === null || $name === $foreignKey || ($columns !== [] && ! isset($columns[$name])) || in_array($name, $hidden, true)
+                || (str_ends_with((string) $name, '_id') && ! $field['required'])) {
+                continue;
+            }
+
+            $fields[] = array_filter([
+                'name' => $name,
+                'type' => $type,
+                'label' => $field['label'],
+                'required' => $field['required'],
+                'options' => $field['options'] ?? [],
+            ]);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Whether a has_many field is on the form without the columns of its rows,
+     * as one saved before the builder listed them.
+     *
+     * @param  array<string, array<string, mixed>>  $fields
+     */
+    public static function lacksChildFields(string $relation, array $fields): bool
+    {
+        $field = $fields[$relation] ?? [];
+
+        return ($field['type'] ?? null) === 'has_many' && empty($field['fields']);
     }
 
     /**

@@ -87,6 +87,7 @@ return [
     'related_model' => 'Modèle lié',
     'relationships_help' => 'Ajoutez une relation au formulaire sous forme de sélecteur avec recherche. Une relation belongsTo transforme sa colonne de clé étrangère en sélecteur.',
     'add_to_form' => 'Ajouter au formulaire',
+    'add_child_columns' => 'Ajouter les colonnes',
     'on_form' => 'Dans le formulaire',
     'relation_not_supported' => 'Pas encore pris en charge',
     'general' => 'Général',

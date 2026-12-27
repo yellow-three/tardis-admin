@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Computed;
 use Tardis\Formfields\Formfield;
 use Tardis\Formfields\FormfieldManager;
+use Tardis\Formfields\Types\HasManyField;
 use Tardis\Formfields\Types\HasOneField;
 use Tardis\Support\Translation;
 
@@ -76,8 +77,8 @@ trait ManagesBreadForm
                 $this->form[$name] = $record->{$field['relation']}()->get()->modelKeys();
             } elseif ($type === 'has_one' && $fieldObjects->get($name) instanceof HasOneField) {
                 $this->form[$name] = $fieldObjects->get($name)->currentKey($record);
-            } elseif ($type === 'has_many' && ! empty($field['relation'])) {
-                $this->form[$name] = $record->{$field['relation']}()->get()->toArray();
+            } elseif ($type === 'has_many' && $fieldObjects->get($name) instanceof HasManyField) {
+                $this->form[$name] = $fieldObjects->get($name)->rows($record);
             } elseif (! empty($field['translatable'])) {
                 $this->form[$name] = Translation::normalize(
                     $record->{$name} ?? null,

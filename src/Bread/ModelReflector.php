@@ -6,6 +6,7 @@ namespace Tardis\Bread;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
@@ -398,7 +399,7 @@ class ModelReflector
                 $relationships[$method] = [
                     'type' => lcfirst($type),
                     'model' => get_class($related),
-                    'foreign_key' => $return instanceof BelongsTo
+                    'foreign_key' => $return instanceof BelongsTo || $return instanceof HasOneOrMany
                         ? $return->getForeignKeyName()
                         : null,
                 ];

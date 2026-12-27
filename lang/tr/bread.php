@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Bu BREAD kaynağına yeni bir kayıt ekleyin.',
     'relation_none' => 'Hiçbiri',
     'no_matches_found' => 'Eşleşme bulunamadı.',
-    'related_items_will_be_managed_here' => 'İlişkili öğeler burada yönetilecek.',
+    'related_items_will_be_managed_here' => 'Bu kayıtları burada düzenlemek için bu kaynağı BREAD Builder\'da açın ve İlişkiler sekmesinde "Sütunları ekle"yi seçin.',
     'cancel' => 'Vazgeç',
     'save' => 'Kaydet',
     'update_the_selected_record' => 'Seçili kaydı güncelleyin.',
@@ -130,4 +130,6 @@ return [
     'no' => 'Hayır',
     'browse_records_for_this_resource' => 'Bu kaynağın kayıtlarına göz atın.',
     'confirm_restore' => 'Bu yedek geri yüklensin mi? Önce geçerli tanımın yedeği alınır.',
+    'child_rows_deleted_on_save' => 'Kaldırdığınız satır, kaydettiğinizde silinir.',
+    'confirm_remove_child_row' => 'Bu kayıt, formu kaydettiğinizde silinecek. Kaldırılsın mı?',
 ];
