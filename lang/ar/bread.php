@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'أضف سجلًا جديدًا إلى مورد BREAD هذا.',
     'relation_none' => 'لا شيء',
     'no_matches_found' => 'لا توجد نتائج مطابقة.',
-    'related_items_will_be_managed_here' => 'لتحرير هذه السجلات هنا، أدرج أعمدتها ضمن «fields» في تعريف هذا الحقل.',
+    'related_items_will_be_managed_here' => 'لتحرير هذه السجلات هنا، افتح هذا المورد في منشئ BREAD واختر «إضافة الأعمدة» في تبويب العلاقات.',
     'cancel' => 'إلغاء',
     'save' => 'حفظ',
     'update_the_selected_record' => 'حدّث السجل المحدد.',
@@ -133,4 +133,5 @@ return [
     'browse_records_for_this_resource' => 'تصفح السجلات لهذا المورد.',
     'confirm_restore' => 'هل تريد استعادة هذه النسخة الاحتياطية؟ سيتم حفظ نسخة من التعريف الحالي أولاً.',
     'child_rows_deleted_on_save' => 'يُحذف الصف الذي تزيله عند الحفظ.',
+    'confirm_remove_child_row' => 'سيُحذف هذا السجل عند حفظ النموذج. هل تريد إزالته؟',
 ];

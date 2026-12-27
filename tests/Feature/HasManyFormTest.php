@@ -26,7 +26,9 @@ class ChildRowReview extends Model
 {
     protected $table = 'child_row_reviews';
 
-    protected $guarded = [];
+    protected $fillable = ['parent_id', 'author', 'rating', 'secret', 'body', 'approved', 'editor_id', 'code', 'score'];
+
+    protected $hidden = ['secret'];
 }
 
 /** @param array<int, mixed>|null $childFields */
@@ -167,4 +169,61 @@ test('a child column the database requires is reported, and its default is used'
         ->set('form.reviews', [['id' => $child->id, 'author' => 'Ada', 'code' => 'A1', 'score' => '']])
         ->call('save')
         ->assertHasErrors('form');
+});
+
+test('the builder lists the columns of the related records by itself', function () {
+    Schema::table('child_row_reviews', function (Blueprint $table) {
+        $table->text('body')->nullable();
+        $table->boolean('approved')->default(false);
+        $table->unsignedBigInteger('editor_id')->nullable();
+    });
+
+    $page = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', ChildRowParent::class)
+        ->call('detectFields')
+        ->call('addRelationField', 'reviews');
+
+    // Not the link to the parent, a hidden or missing column, or a type a row cannot edit.
+    expect(array_column($page->get('fieldConfig')['reviews']['fields'], 'type', 'name'))
+        ->toBe(['author' => 'text', 'rating' => 'number', 'body' => 'textarea']);
+});
+
+test('the builder completes a has_many field saved without columns and keeps chosen ones', function () {
+    $page = Livewire::test('tardis::pages.bread-builder')
+        ->set('model', ChildRowParent::class)
+        ->call('detectFields')
+        ->set('fieldConfig.reviews', ['name' => 'reviews', 'type' => 'has_many', 'relation' => 'reviews', 'label' => 'Opinions'])
+        ->set('activeTab', 'relationships')
+        ->assertSee(__('tardis::builder.add_child_columns'))
+        ->call('addRelationField', 'reviews')
+        ->assertDontSee(__('tardis::builder.add_child_columns'))
+        ->assertSet('fieldConfig.reviews.label', 'Opinions');
+
+    expect($page->get('fieldConfig')['reviews']['fields'])->not->toBeEmpty();
+
+    $page->set('fieldConfig.reviews.fields', [['name' => 'author']])
+        ->call('addRelationField', 'reviews')
+        ->assertSet('fieldConfig.reviews.fields', [['name' => 'author']]);
+});
+
+test('a hidden child column is never emptied by saving the form', function () {
+    childRowBread($this->path, [['name' => 'author'], ['name' => 'secret']]);
+    $parent = ChildRowParent::create(['title' => 'One']);
+    $parent->reviews()->create(['author' => 'Ada', 'secret' => 'internal']);
+
+    Livewire::test('tardis::pages.bread.edit', ['slug' => 'child-rows', 'id' => $parent->id])
+        ->assertDontSee('internal')
+        ->set('form.reviews.0.author', 'Ada L')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($parent->reviews()->first()->only(['author', 'secret']))->toBe(['author' => 'Ada L', 'secret' => 'internal']);
+});
+
+test('removing a stored child asks first', function () {
+    $parent = ChildRowParent::create(['title' => 'One']);
+    $parent->reviews()->create(['author' => 'Ada']);
+
+    Livewire::test('tardis::pages.bread.edit', ['slug' => 'child-rows', 'id' => $parent->id])
+        ->assertSeeHtml('window.confirm(');
 });

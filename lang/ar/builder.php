@@ -87,6 +87,7 @@ return [
     'related_model' => 'النموذج المرتبط',
     'relationships_help' => 'أضف علاقة إلى النموذج كمنتقٍ قابل للبحث. تحوّل علاقة belongsTo عمود المفتاح الأجنبي إلى المنتقي.',
     'add_to_form' => 'إضافة إلى النموذج',
+    'add_child_columns' => 'إضافة الأعمدة',
     'on_form' => 'على النموذج',
     'relation_not_supported' => 'غير مدعومة بعد',
     'general' => 'عام',

@@ -631,6 +631,11 @@ new #[Title('tardis::shell.titles.bread_builder')] #[Layout('tardis::layouts.adm
         return RelationFieldFactory::isOnForm($relation, $this->relationshipConfig[$relation] ?? [], $this->fieldConfig);
     }
 
+    public function lacksChildColumns(string $relation): bool
+    {
+        return RelationFieldFactory::lacksChildFields($relation, $this->fieldConfig);
+    }
+
     // ---------------------------------------------------------------------
     // Review step
     // ---------------------------------------------------------------------

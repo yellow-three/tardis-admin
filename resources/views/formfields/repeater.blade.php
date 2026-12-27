@@ -36,7 +36,12 @@
                     <button
                         type="button"
                         class="btn btn-ghost btn-xs w-fit"
-                        @click="rows.splice(index, 1)"
+                        @isset($rowKey)
+                            {{-- A row with a key is a stored record, which saving deletes. --}}
+                            @click="if (! row[@js($rowKey)] || window.confirm(@js(__('tardis::bread.confirm_remove_child_row')))) rows.splice(index, 1)"
+                        @else
+                            @click="rows.splice(index, 1)"
+                        @endisset
                     >{{ __('tardis::bread.remove_row') }}</button>
                 @endif
             </div>

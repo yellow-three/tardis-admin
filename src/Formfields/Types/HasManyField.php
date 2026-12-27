@@ -218,6 +218,13 @@ class HasManyField extends Formfield
             unset($data[$keyName]);
 
             if ($id !== null && $existing->has($id)) {
+                // A hidden column never reached the form, so its empty input
+                // says nothing about the stored value.
+                $data = array_filter(
+                    $data,
+                    fn (mixed $item, string $column): bool => ! in_array($column, $existing[$id]->getHidden(), true) || ($item !== null && $item !== ''),
+                    ARRAY_FILTER_USE_BOTH,
+                );
                 $this->refuseNulls($data, $required);
                 $existing[$id]->update($data);
                 $keep[] = $id;
@@ -269,6 +276,7 @@ class HasManyField extends Formfield
             'relatedModel' => $this->model,
             'subfields' => $this->subfields(),
             'blankRow' => $this->blankRow(),
+            'rowKey' => $this->model && is_subclass_of($this->model, Model::class) ? (new $this->model)->getKeyName() : 'id',
         ];
     }
 }

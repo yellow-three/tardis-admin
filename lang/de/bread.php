@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Einen neuen Datensatz zu dieser BREAD-Ressource hinzufügen.',
     'relation_none' => 'Keine',
     'no_matches_found' => 'Keine Treffer gefunden.',
-    'related_items_will_be_managed_here' => 'Um diese Datensätze hier zu bearbeiten, führen Sie ihre Spalten unter „fields“ in der Definition dieses Feldes auf.',
+    'related_items_will_be_managed_here' => 'Um diese Datensätze hier zu bearbeiten, öffnen Sie diese Ressource im BREAD-Builder und wählen Sie im Tab „Beziehungen“ die Option „Spalten hinzufügen“.',
     'cancel' => 'Abbrechen',
     'save' => 'Speichern',
     'update_the_selected_record' => 'Den ausgewählten Datensatz aktualisieren.',
@@ -133,4 +133,5 @@ return [
     'browse_records_for_this_resource' => 'Datensätze dieser Ressource durchsuchen.',
     'confirm_restore' => 'Diese Sicherung wiederherstellen? Die aktuelle Definition wird zuerst gesichert.',
     'child_rows_deleted_on_save' => 'Eine entfernte Zeile wird beim Speichern gelöscht.',
+    'confirm_remove_child_row' => 'Dieser Datensatz wird beim Speichern des Formulars gelöscht. Entfernen?',
 ];

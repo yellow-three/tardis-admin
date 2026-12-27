@@ -5,7 +5,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
-- `has_many` fields have a row editor on the create and edit forms: add, change and remove related records, with the columns listed under the field's `fields`. Until now the form showed only a placeholder text. A field without `fields` says how to declare them and leaves the related records alone.
+- `has_many` fields have a row editor on the create and edit forms: add, change and remove related records, with the columns listed under the field's `fields`. The BREAD builder lists the fillable columns of the related model by itself, and offers to add them to a field saved without them. Removing a stored record asks first. Until now the form showed only a placeholder text.
 - The sign-in page links to the password reset page, which no link led to.
 - `FieldValidationRules::attributes()` returns human-readable field labels so validation messages name the field instead of `form.name`.
 - `auth.two-factor` now requires every panel user to set up two-factor authentication before using the panel (it never turns the feature off).

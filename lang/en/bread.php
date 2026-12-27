@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Add a new record to this BREAD resource.',
     'relation_none' => 'None',
     'no_matches_found' => 'No matches found.',
-    'related_items_will_be_managed_here' => 'To edit these records here, list their columns under “fields” in this field\'s definition.',
+    'related_items_will_be_managed_here' => 'To edit these records here, open this resource in the BREAD builder and choose “Add columns” on the Relationships tab.',
     'cancel' => 'Cancel',
     'save' => 'Save',
     'update_the_selected_record' => 'Update the selected record.',
@@ -133,4 +133,5 @@ return [
     'browse_records_for_this_resource' => 'Browse records for this resource.',
     'confirm_restore' => 'Restore this backup? The current definition is backed up first.',
     'child_rows_deleted_on_save' => 'A row you remove is deleted when you save.',
+    'confirm_remove_child_row' => 'This record will be deleted when you save the form. Remove it?',
 ];

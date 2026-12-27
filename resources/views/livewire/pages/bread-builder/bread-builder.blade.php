@@ -258,11 +258,11 @@
                                             <td class="text-end">
                                                 @if (! \Tardis\Bread\Builder\RelationFieldFactory::supports($rel['type'] ?? ''))
                                                     <span class="text-xs text-base-content/50">{{ __('tardis::builder.relation_not_supported') }}</span>
-                                                @elseif ($this->hasRelationField($name))
+                                                @elseif ($this->hasRelationField($name) && ! $this->lacksChildColumns($name))
                                                     <span class="badge badge-success badge-sm">{{ __('tardis::builder.on_form') }}</span>
                                                 @else
                                                     <button type="button" wire:click="addRelationField(@js($name))" class="btn btn-xs btn-outline">
-                                                        {{ __('tardis::builder.add_to_form') }}
+                                                        {{ $this->lacksChildColumns($name) ? __('tardis::builder.add_child_columns') : __('tardis::builder.add_to_form') }}
                                                     </button>
                                                 @endif
                                             </td>
