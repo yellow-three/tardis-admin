@@ -28,7 +28,7 @@
             </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-2 py-4 is-drawer-close:overflow-visible">
+        <div id="tardis-sidebar-menu" class="min-h-0 flex-1 overflow-y-auto px-2 py-4 is-drawer-close:overflow-visible">
             @php
                 $sections = $items->groupBy(fn ($item) => $item->section ?? '__general__');
             @endphp

@@ -347,7 +347,7 @@ dataset('bread field type controls', [
     'color' => ['color', '/<input type="color"[^>]*x-on:input="color = \$event\.target\.value"/'],
     'hidden' => ['hidden', '/<input type="hidden"[^>]*wire:model="form\.f_field"/'],
     'belongs_to_many' => ['belongs_to_many', '/type="search"[^>]*relationSearch\.f_field/'],
-    'has_many' => ['has_many', '/Related items will be managed here\./'],
+    'has_many' => ['has_many', '/To edit these records here, list their columns/'],
 ]);
 
 test('each field type renders its own control on the create and edit forms', function (string $type, string $pattern) {

@@ -16,9 +16,10 @@
         </label>
     </div>
 
-    <h1 class="min-w-0 flex-1 truncate px-1 text-lg font-semibold tracking-tight lg:text-xl">
+    {{-- Not a heading: each page has its own h1. --}}
+    <p class="min-w-0 flex-1 truncate px-1 text-lg font-semibold tracking-tight lg:text-xl">
         {{ $title }}
-    </h1>
+    </p>
 
     <form method="GET" action="{{ route('tardis.search') }}" class="hidden w-full max-w-xs flex-none md:block xl:max-w-sm">
         <label class="input input-sm flex w-full items-center gap-2 bg-base-200/60 focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-primary">

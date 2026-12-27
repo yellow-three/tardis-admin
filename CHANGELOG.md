@@ -5,6 +5,8 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
+- `has_many` fields have a row editor on the create and edit forms: add, change and remove related records, with the columns listed under the field's `fields`. Until now the form showed only a placeholder text. A field without `fields` says how to declare them and leaves the related records alone.
+- The sign-in page links to the password reset page, which no link led to.
 - `FieldValidationRules::attributes()` returns human-readable field labels so validation messages name the field instead of `form.name`.
 - `auth.two-factor` now requires every panel user to set up two-factor authentication before using the panel (it never turns the feature off).
 - An optional Leaflet map picker under `coordinates` fields, off by default: set `tardis.maps.tiles` (and optionally `attribution`, `center`, `zoom`) to show it, click the map or type in the inputs to keep them in sync, and opt a field out with `"map": false`. Leaflet is served by the package itself, so no external request is made until a tile URL is configured (R77).
@@ -33,6 +35,11 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 - Excel export and import are tested with `openspout/openspout` ^5.16.1 (PHP 8.4+), the first release that fixes a memory exhaustion by crafted `.xlsx` files ([GHSA-84qc-g7hh-cwgg](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)). Applications with 4.x installed should upgrade it, or set `tardis.bread.xlsx` to `false` on PHP 8.3, which has no fixed release.
 
 ### Fixed
+- Saving a record no longer deletes `has_many` children that someone else added while the form was open; the form reports the conflict. The edit form sends the browser only the key and the declared columns of the children.
+- Text typed quickly into `repeater` and `simple_array` rows is no longer lost to a late server answer.
+- The sidebar follows changes in the menu builder without a page reload.
+- Each panel page has one `<h1>`; the title in the top bar is no longer a second one.
+- The password reset form says when the two passwords differ.
 - BREAD list pages scroll again: a closed import dialog kept the class that locks page scrolling.
 - One menu link with an unknown icon name no longer breaks every panel page. The menu builder refuses such a name, and a stored one shows the default icon.
 - Renaming a media file to a name that is taken no longer replaces the other file; renaming and creating a folder show an error instead.

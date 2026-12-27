@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tardis\Formfields\Types;
 
+use Tardis\Formfields\Concerns\HasSubfields;
 use Tardis\Formfields\Formfield;
 
 /**
@@ -16,10 +17,9 @@ use Tardis\Formfields\Formfield;
  */
 class RepeaterField extends Formfield
 {
-    protected array $configurable = ['fields'];
+    use HasSubfields;
 
-    /** @var array<int, mixed> */
-    public array $fields = [];
+    protected array $configurable = ['fields'];
 
     public static function supportsTranslation(): bool
     {
@@ -92,70 +92,11 @@ class RepeaterField extends Formfield
         return $rows === [] ? null : $rows;
     }
 
-    /**
-     * A blank row in the shape the form expects, for the "add row" control.
-     *
-     * @return array<string, string>
-     */
-    public function blankRow(): array
-    {
-        return array_fill_keys(array_column($this->subfields(), 'name'), '');
-    }
-
-    /**
-     * The sub-definitions as a renderable list.
-     *
-     * @return array<int, array{name: string, type: string, label: string, options: array}>
-     */
-    public function subfields(): array
-    {
-        $subfields = [];
-
-        foreach ($this->fields as $definition) {
-            if (is_string($definition)) {
-                $definition = ['name' => $definition, 'type' => 'text'];
-            }
-
-            if (! is_array($definition) || empty($definition['name'])) {
-                continue;
-            }
-
-            $type = (string) ($definition['type'] ?? 'text');
-
-            $subfields[] = [
-                'name' => (string) $definition['name'],
-                'type' => in_array($type, ['text', 'number', 'textarea', 'select'], true) ? $type : 'text',
-                'label' => (string) ($definition['label'] ?? ucfirst(str_replace(['_', '-'], ' ', (string) $definition['name']))),
-                'options' => (array) ($definition['options'] ?? []),
-            ];
-        }
-
-        return $subfields;
-    }
-
     protected function extraViewData(): array
     {
         return [
             'subfields' => $this->subfields(),
             'blankRow' => $this->blankRow(),
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $row
-     */
-    private function rowHasValue(array $row): bool
-    {
-        foreach ($row as $item) {
-            if ($item === null) {
-                continue;
-            }
-
-            if (is_array($item) ? $item !== [] : $item !== '') {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -180,3 +180,9 @@ test('a failed sign-in clears the password and answers in the panel language', f
         ->assertSet('error', __('tardis::auth.failed'))
         ->assertDontSee('These credentials');
 });
+
+test('the sign-in form links to the password reset page', function () {
+    Livewire::test('tardis::pages.login')
+        ->assertSeeHtml('href="'.route('tardis.password.request').'"')
+        ->assertSee(__('tardis::auth.forgot_password'));
+});

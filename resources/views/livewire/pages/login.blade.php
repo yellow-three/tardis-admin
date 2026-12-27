@@ -150,6 +150,7 @@ new #[Title('tardis::auth.login')] #[Layout('tardis::layouts.auth')] class exten
                 />
                 <span class="text-base-content">{{ __('tardis::auth.remember_me') }}</span>
             </label>
+            <a href="{{ route('tardis.password.request') }}" class="link link-primary text-sm">{{ __('tardis::auth.forgot_password') }}</a>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block">

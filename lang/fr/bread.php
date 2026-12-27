@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Ajoutez un nouvel enregistrement à cette ressource BREAD.',
     'relation_none' => 'Aucun',
     'no_matches_found' => 'Aucune correspondance trouvée.',
-    'related_items_will_be_managed_here' => 'Les éléments liés seront gérés ici.',
+    'related_items_will_be_managed_here' => 'Pour modifier ces enregistrements ici, indiquez leurs colonnes sous « fields » dans la définition de ce champ.',
     'cancel' => 'Annuler',
     'save' => 'Enregistrer',
     'update_the_selected_record' => 'Mettez à jour l\'enregistrement sélectionné.',
@@ -132,4 +132,5 @@ return [
     'no' => 'Non',
     'browse_records_for_this_resource' => 'Parcourir les enregistrements de cette ressource.',
     'confirm_restore' => 'Restaurer cette sauvegarde ? La définition actuelle est d’abord sauvegardée.',
+    'child_rows_deleted_on_save' => 'Une ligne retirée est supprimée à l’enregistrement.',
 ];

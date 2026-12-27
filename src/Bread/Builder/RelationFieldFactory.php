@@ -61,6 +61,8 @@ final class RelationFieldFactory
             : Str::headline($relation);
 
         return [
+            // The columns of a has_many row, written by hand in the definition.
+            ...(isset($existing['fields']) ? ['fields' => $existing['fields']] : []),
             'name' => $name,
             'type' => $type,
             'label' => $label,

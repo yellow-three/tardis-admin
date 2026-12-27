@@ -27,7 +27,7 @@ return [
     'add_a_new_record_to_this_78a2' => 'Add a new record to this BREAD resource.',
     'relation_none' => 'None',
     'no_matches_found' => 'No matches found.',
-    'related_items_will_be_managed_here' => 'Related items will be managed here.',
+    'related_items_will_be_managed_here' => 'To edit these records here, list their columns under “fields” in this field\'s definition.',
     'cancel' => 'Cancel',
     'save' => 'Save',
     'update_the_selected_record' => 'Update the selected record.',
@@ -132,4 +132,5 @@ return [
     'no' => 'No',
     'browse_records_for_this_resource' => 'Browse records for this resource.',
     'confirm_restore' => 'Restore this backup? The current definition is backed up first.',
+    'child_rows_deleted_on_save' => 'A row you remove is deleted when you save.',
 ];

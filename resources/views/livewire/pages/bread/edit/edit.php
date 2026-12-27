@@ -15,6 +15,7 @@ use Tardis\Bread\FieldValidationRules;
 use Tardis\Bread\Livewire\ManagesBreadForm;
 use Tardis\Bread\Livewire\ReadsBreadDefinition;
 use Tardis\Bread\MissingColumnsException;
+use Tardis\Formfields\Types\HasManyField;
 
 new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] class extends Component
 {
@@ -113,9 +114,8 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
     }
 
     /**
-     * The form carries the stored has_many rows but has no control for them, so
-     * an old row that breaks a newer rule could not be fixed here. Rows that
-     * were not touched are therefore not checked again.
+     * An old has_many row that breaks a newer rule must not block saving the
+     * record itself, so rows that were not touched are not checked again.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -124,15 +124,29 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
         $record = null;
 
         return array_map(function (array $field) use (&$record): array {
-            if (($field['type'] ?? null) !== 'has_many' || empty($field['relation']) || empty($field['fields'])) {
+            $child = $this->childFields()[$field['name'] ?? ''] ?? null;
+
+            if ($child === null) {
                 return $field;
             }
 
             $record ??= $this->definition()->query()->findOrFail($this->id);
-            $stored = $record->{$field['relation']}()->get()->toArray();
 
-            return ($this->form[$field['name']] ?? []) == $stored ? [...$field, 'fields' => []] : $field;
+            return ($this->form[$field['name']] ?? []) == $child->rows($record) ? [...$field, 'fields' => []] : $field;
         }, $this->fields);
+    }
+
+    /**
+     * The has_many fields whose rows this form edits, by name.
+     *
+     * @return array<string, HasManyField>
+     */
+    protected function childFields(): array
+    {
+        return collect($this->formfields)
+            ->filter(fn ($field) => $field instanceof HasManyField && $field->fields !== [])
+            ->keyBy(fn (HasManyField $field) => $field->name)
+            ->all();
     }
 
     protected function validationRules(): array
@@ -157,8 +171,9 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
     }
 
     /**
-     * The stored values of the columns this form edits, and the update time
-     * when the table has one.
+     * The stored values of the columns this form edits, the update time when
+     * the table has one, and the child rows: saving deletes the children that
+     * are not on the form, so one added in the meantime must raise a conflict.
      */
     protected function fingerprint(Model $record): string
     {
@@ -170,6 +185,10 @@ new #[Title('tardis::shell.titles.edit')] #[Layout('tardis::layouts.admin')] cla
 
         $values = array_intersect_key($record->getAttributes(), $columns);
         ksort($values);
+
+        foreach ($this->childFields() as $name => $field) {
+            $values['rows:'.$name] = $field->rows($record);
+        }
 
         return hash('xxh128', (string) json_encode($values));
     }

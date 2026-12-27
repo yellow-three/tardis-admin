@@ -1,4 +1,4 @@
-<div x-data="{ items: @entangle($model).live }" class="flex flex-col gap-2">
+<div x-data="{ items: @entangle($model) }" class="flex flex-col gap-2">
     <template x-for="(item, index) in items" :key="index">
         <div class="flex items-center gap-2">
             <input
