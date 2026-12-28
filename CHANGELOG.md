@@ -4,7 +4,7 @@ All notable changes to this package. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-27
+## [1.1.0] - 2026-12-28
 
 Nothing was removed and there is no new migration. Some settings and rules that were ignored before now apply: read [UPGRADE.md](UPGRADE.md#from-10-to-11) before upgrading.
 
