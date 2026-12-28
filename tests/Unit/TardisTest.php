@@ -12,7 +12,7 @@ use Tardis\Settings\SettingsManager;
 
 test('Tardis facade is accessible', function () {
     $version = Tardis::version();
-    expect($version)->toBe('1.0.1');
+    expect($version)->toBe('1.1.0');
 });
 
 test('Tardis version returns string', function () {
